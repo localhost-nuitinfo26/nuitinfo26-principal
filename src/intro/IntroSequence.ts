@@ -13,7 +13,6 @@ import { useStore } from '../state/store'
  */
 
 let intro: gsap.core.Timeline | null = null
-let entrance: gsap.core.Timeline | null = null
 
 export const TEXT_STEPS = {
   kicker: 1,
@@ -83,40 +82,8 @@ export function isIntroRunning() {
   return intro !== null
 }
 
-/**
- * Entrance: typography fades (CSS, on phase change), the portal flares, the rings
- * accelerate, the camera rises and flies through, then the screen goes dark and
- * `onComplete` fires. Kept independent so it can hand over to the NOUR scene later.
- */
-export function playEntrance(veil: HTMLElement | null, onComplete: () => void) {
-  if (entrance) return
-  intro?.kill()
-  intro = null
-  const store = useStore.getState()
-  store.setPhase('entering')
-  director.hoverTarget = 0
-  audio.enter()
-  const reduced = director.reduced
-  const tl = gsap.timeline({
-    onComplete: () => {
-      entrance = null
-      useStore.getState().setPhase('entered')
-      onComplete()
-    },
-  })
-  if (reduced) {
-    if (veil) tl.to(veil, { opacity: 1, duration: 0.6, ease: 'power1.inOut' }, 0.2)
-  } else {
-    tl.to(director, { enter: 1, duration: TIMING.entrance, ease: 'power1.in' }, 0.45)
-    if (veil) tl.to(veil, { opacity: 1, duration: 0.7, ease: 'power2.in' }, TIMING.entrance - 0.2)
-  }
-  entrance = tl
-}
-
-/** Return from the placeholder destination to the hero composition. */
+/** Back from the atrium to the hero composition (the scene manager calls this behind the veil). */
 export function returnToEntrance(veil: HTMLElement | null) {
-  entrance?.kill()
-  entrance = null
   const store = useStore.getState()
   director.enter = 0
   director.cam = 1

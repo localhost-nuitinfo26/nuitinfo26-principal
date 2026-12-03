@@ -5,10 +5,14 @@ import { useT } from '../lib/useT'
 import { director } from '../state/director'
 import { LOAD_STEPS, useStore } from '../state/store'
 import { WebGLFallback } from '../fallback/WebGLFallback'
-import { EnteredPlaceholder } from '../ui/EnteredPlaceholder'
+import type { Journey } from '../config/atriumI18n'
 import { HeroOverlay } from '../ui/HeroOverlay'
 import { LoadingScreen } from '../ui/LoadingScreen'
-import { playEntrance, playIntro, returnToEntrance } from './IntroSequence'
+import { enterMuseum, exitToEntrance, preloadAtrium } from '../transition/SceneTransitionManager'
+import { veil as veilCtl } from '../transition/veil'
+import { playIntro } from './IntroSequence'
+
+const AtriumOverlay = lazy(() => import('../atrium/ui/AtriumOverlay'))
 
 let scenePromise: Promise<typeof import('../scene/MuseumScene')> | null = null
 function loadScene() {
@@ -46,17 +50,20 @@ class SceneBoundary extends Component<{ children: ReactNode; onError: () => void
 }
 
 export interface IntroPageProps {
-  /** Called once the entrance transition has finished (hand-over point for the NOUR scene). */
+  /** Called once the visitor has crossed into the Grand Atrium. */
   onEntranceComplete?: () => void
+  /** Called when the visitor confirms a journey at one of the three gates (next chapters). */
+  onJourneySelected?: (journey: Journey) => void
 }
 
 /**
  * MUSEUM 2046 — the entrance. Orchestrates loading, the 3D scene, the overlay and
  * the entrance transition.
  */
-export function IntroPage({ onEntranceComplete }: IntroPageProps) {
+export function IntroPage({ onEntranceComplete, onJourneySelected }: IntroPageProps) {
   const t = useT()
   const phase = useStore((s) => s.phase)
+  const world = useStore((s) => s.world)
   const loaded = useStore((s) => s.loaded)
   const webgl = useStore((s) => s.webgl)
   const setWebgl = useStore((s) => s.setWebgl)
@@ -114,19 +121,29 @@ export function IntroPage({ onEntranceComplete }: IntroPageProps) {
     }
   }, [])
 
-  const enter = () => {
+  useEffect(() => {
+    veilCtl.attach(veil.current)
+    return () => veilCtl.attach(null)
+  }, [])
+
+  // fetch the atrium while the visitor is still at the entrance
+  useEffect(() => {
+    if (phase === 'ready') {
+      const id = window.setTimeout(() => void preloadAtrium(), 600)
+      return () => window.clearTimeout(id)
+    }
+  }, [phase])
+
+  const enter = async () => {
     setAnnounce(t.entering)
-    playEntrance(veil.current, () => {
-      setAnnounce(t.enteredTitle)
-      window.dispatchEvent(new CustomEvent('museum2046:entrance-complete'))
-      onEntranceComplete?.()
-    })
+    await enterMuseum()
+    window.dispatchEvent(new CustomEvent('museum2046:entrance-complete'))
+    onEntranceComplete?.()
   }
 
   const back = () => {
     setAnnounce('')
-    returnToEntrance(veil.current)
-    window.setTimeout(() => cta.current?.focus(), 50)
+    void exitToEntrance(() => window.setTimeout(() => cta.current?.focus(), 80))
   }
 
   return (
@@ -146,9 +163,15 @@ export function IntroPage({ onEntranceComplete }: IntroPageProps) {
         {webgl && <p className="sr-only">{t.sceneDescription}</p>}
       </div>
 
-      {phase !== 'loading' && <HeroOverlay ref={cta} onEnter={enter} />}
-      <div ref={veil} className="veil" aria-hidden="true" />
-      {phase === 'entered' && <EnteredPlaceholder onReturn={back} />}
+      {phase !== 'loading' && world === 'exterior' && <HeroOverlay ref={cta} onEnter={() => void enter()} />}
+      {world === 'atrium' && (
+        <Suspense fallback={null}>
+          <AtriumOverlay onExit={back} onJourneySelected={onJourneySelected} />
+        </Suspense>
+      )}
+      <div ref={veil} className="veil" aria-hidden="true">
+        <span className="veil-note">{t.entering}</span>
+      </div>
       {!loadingGone || phase === 'loading' ? <LoadingScreen leaving={loadingGone} /> : <LoadingFade />}
 
       <p className="sr-only" aria-live="polite">

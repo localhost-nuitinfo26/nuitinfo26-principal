@@ -8,7 +8,7 @@ import type { QualityTier } from '../lib/device'
 const ORDER: QualityTier[] = ['high', 'medium', 'low']
 
 /** Live frame-time measurements, exposed for the debug overlay and automated checks. */
-export const perfStats = { fps: 0, frameMs: 0, samples: [] as number[], tier: 'high' as QualityTier, dpr: 1 }
+export const perfStats = { fps: 0, frameMs: 0, samples: [] as number[], tier: 'high' as QualityTier, dpr: 1, programs: 0, calls: 0, triangles: 0 }
 
 declare global {
   interface Window {
@@ -33,13 +33,16 @@ export function PerformanceManager() {
   perfStats.tier = tier
   perfStats.dpr = dpr
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     acc.current.frames++
     acc.current.time += dt
     if (acc.current.time >= 1) {
       perfStats.fps = Math.round(acc.current.frames / acc.current.time)
       perfStats.frameMs = +((acc.current.time / acc.current.frames) * 1000).toFixed(1)
       perfStats.samples.push(perfStats.fps)
+      perfStats.programs = state.gl.info.programs?.length ?? 0
+      perfStats.calls = state.gl.info.render.calls
+      perfStats.triangles = state.gl.info.render.triangles
       if (perfStats.samples.length > 60) perfStats.samples.shift()
       acc.current.frames = 0
       acc.current.time = 0

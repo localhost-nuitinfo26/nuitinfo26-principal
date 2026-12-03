@@ -99,7 +99,36 @@ button {
   background: #020307;
   opacity: 0;
   pointer-events: none;
-  z-index: 20;
+  z-index: 40;
+}
+
+/* between worlds the veil is light, never a black cut */
+.veil.is-radiant {
+  background: radial-gradient(circle at 50% 46%, #fbfeff 0%, var(--veil-tint, #9fefff) 34%, color-mix(in srgb, var(--veil-tint, #9fefff) 40%, #06121c) 72%, #050a12 100%);
+}
+
+/* shown only if the swap behind the veil takes a moment (first visit: shaders compile) */
+.veil-note {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  font-size: 0.72rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: #0b2433;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.veil-note:lang(ar),
+html[dir='rtl'] .veil-note {
+  letter-spacing: 0;
+  font-size: 0.9rem;
+}
+.veil.is-waiting .veil-note {
+  opacity: 0.75;
+  transition: opacity 0.8s 0.9s;
 }
 
 /* ------------------------------------------------------------------ */
@@ -911,52 +940,7 @@ html[lang='ar'] .loading-step {
 }
 
 /* ------------------------------------------------------------------ */
-/* Entered placeholder                                                */
-/* ------------------------------------------------------------------ */
-.entered {
-  position: absolute;
-  inset: 0;
-  z-index: 25;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: var(--edge);
-  text-align: center;
-  animation: fade-in 1.4s 0.2s both;
-}
-
-.entered-title {
-  margin: 16px 0 0;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(22px, 2.6vw, 34px);
-  letter-spacing: 0.08em;
-  color: var(--ivory);
-}
-
-.entered-body {
-  margin: 0;
-  max-width: 34em;
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: clamp(16px, 1.3vw, 19px);
-  line-height: 1.5;
-  color: var(--ivory-2);
-}
-
-html[lang='ar'] .entered-body {
-  font-style: normal;
-}
-
-.entered-return {
-  justify-self: center;
-  margin-top: 6px;
-}
-
-/* ------------------------------------------------------------------ */
-/* Fallback                                                           */
+/* WebGL fallback                                                     */
 /* ------------------------------------------------------------------ */
 .fallback {
   position: absolute;

@@ -9,6 +9,9 @@ class AudioController {
   private hum: { gain: GainNode; osc: OscillatorNode } | null = null
   private enabled = false
   private energy = 0
+  private outdoor: GainNode | null = null
+  private indoor: { gain: GainNode; reverb: ConvolverNode; hum: GainNode; panner: PannerNode } | null = null
+  private scene: 'exterior' | 'atrium' = 'exterior'
 
   get isEnabled() {
     return this.enabled
@@ -89,7 +92,11 @@ class AudioController {
     lfoGain.gain.value = 260
     lfo.connect(lfoGain).connect(bp.frequency)
     lfo.start()
-    src.connect(bp).connect(windGain).connect(master)
+    const outdoor = ctx.createGain()
+    outdoor.gain.value = this.scene === 'exterior' ? 1 : 0
+    outdoor.connect(master)
+    this.outdoor = outdoor
+    src.connect(bp).connect(windGain).connect(outdoor)
     src.start()
 
     // Portal hum: soft triangle with slow tremolo, scaled by portal energy
@@ -107,11 +114,168 @@ class AudioController {
     tremGain.gain.value = 0.004
     trem.connect(tremGain).connect(gain.gain)
     trem.start()
-    osc.connect(humLp).connect(gain).connect(master)
+    osc.connect(humLp).connect(gain).connect(outdoor)
     osc.start()
     this.hum = { gain, osc }
     this.setEnergy(this.energy)
+    this.buildIndoor(ctx, master)
   }
+
+  /** The atrium: a large-hall reverb, a soft pad, and the Core's hum placed in 3D (HRTF). */
+  private buildIndoor(ctx: AudioContext, master: GainNode) {
+    const gain = ctx.createGain()
+    gain.gain.value = this.scene === 'atrium' ? 1 : 0
+    gain.connect(master)
+    // synthetic impulse response: 3.2 s exponentially decaying stereo noise
+    const len = Math.floor(ctx.sampleRate * 3.2)
+    const ir = ctx.createBuffer(2, len, ctx.sampleRate)
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c)
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2)
+    }
+    const reverb = ctx.createConvolver()
+    reverb.buffer = ir
+    const wet = ctx.createGain()
+    wet.gain.value = 0.55
+    reverb.connect(wet).connect(gain)
+    // pad: a quiet open chord, slowly breathing
+    const pad = ctx.createGain()
+    pad.gain.value = 0.018
+    const padLp = ctx.createBiquadFilter()
+    padLp.type = 'lowpass'
+    padLp.frequency.value = 900
+    pad.connect(padLp)
+    padLp.connect(gain)
+    padLp.connect(reverb)
+    for (const f of [130.8, 196, 261.6, 329.6]) {
+      const o = ctx.createOscillator()
+      o.type = 'sine'
+      o.frequency.value = f
+      const g = ctx.createGain()
+      g.gain.value = 0.5
+      const lfo = ctx.createOscillator()
+      lfo.frequency.value = 0.05 + Math.random() * 0.05
+      const lg = ctx.createGain()
+      lg.gain.value = 0.3
+      lfo.connect(lg).connect(g.gain)
+      lfo.start()
+      o.connect(g).connect(pad)
+      o.start()
+    }
+    // the Core's hum, positioned at the globe
+    const panner = ctx.createPanner()
+    panner.panningModel = 'HRTF'
+    panner.distanceModel = 'inverse'
+    panner.refDistance = 3
+    panner.rolloffFactor = 1.1
+    panner.positionX.value = 0
+    panner.positionY.value = 6.3
+    panner.positionZ.value = 0
+    const hum = ctx.createGain()
+    hum.gain.value = 0.05
+    const h1 = ctx.createOscillator()
+    h1.type = 'sine'
+    h1.frequency.value = 98
+    const h2 = ctx.createOscillator()
+    h2.type = 'triangle'
+    h2.frequency.value = 196.4
+    const h2g = ctx.createGain()
+    h2g.gain.value = 0.25
+    h1.connect(hum)
+    h2.connect(h2g).connect(hum)
+    h1.start()
+    h2.start()
+    hum.connect(panner)
+    panner.connect(gain)
+    panner.connect(reverb)
+    this.indoor = { gain, reverb, hum, panner }
+  }
+
+  /** Cross-fade between the exterior and atrium soundscapes. */
+  setScene(scene: 'exterior' | 'atrium') {
+    this.scene = scene
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    this.outdoor?.gain.setTargetAtTime(scene === 'exterior' ? 1 : 0, t, 0.8)
+    this.indoor?.gain.gain.setTargetAtTime(scene === 'atrium' ? 1 : 0, t, 0.8)
+  }
+
+  /** Camera position and facing, for the spatialised Core hum. */
+  setListener(p: { x: number; y: number; z: number }, f: { x: number; y: number; z: number }) {
+    if (!this.ctx || !this.enabled || this.scene !== 'atrium') return
+    const l = this.ctx.listener
+    const t = this.ctx.currentTime
+    if (l.positionX) {
+      l.positionX.setTargetAtTime(p.x, t, 0.05)
+      l.positionY.setTargetAtTime(p.y, t, 0.05)
+      l.positionZ.setTargetAtTime(p.z, t, 0.05)
+      l.forwardX.setTargetAtTime(f.x, t, 0.05)
+      l.forwardY.setTargetAtTime(f.y, t, 0.05)
+      l.forwardZ.setTargetAtTime(f.z, t, 0.05)
+    } else {
+      l.setPosition(p.x, p.y, p.z)
+      l.setOrientation(f.x, f.y, f.z, 0, 1, 0)
+    }
+  }
+
+  /** Short tone routed through the hall reverb when indoors. */
+  private chime(freq: number, dur: number, gain: number, delay = 0, type: OscillatorType = 'sine') {
+    if (!this.ctx || !this.master || !this.enabled) return
+    const t = this.ctx.currentTime + delay
+    const o = this.ctx.createOscillator()
+    o.type = type
+    o.frequency.value = freq
+    const g = this.ctx.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(gain, t + 0.02)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+    o.connect(g)
+    g.connect(this.master)
+    if (this.indoor && this.scene === 'atrium') g.connect(this.indoor.reverb)
+    o.start(t)
+    o.stop(t + dur + 0.05)
+  }
+
+  /** NOUR materialising: a rising shimmer. */
+  materialize() {
+    ;[523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => this.chime(f, 2.4, 0.016, i * 0.22))
+  }
+
+  /** Selecting something in the hall. */
+  select() {
+    this.chime(880, 0.6, 0.02)
+    this.chime(1318.5, 0.8, 0.012, 0.05)
+  }
+
+  /** Crossing a journey gate. */
+  gate() {
+    ;[392, 523.3, 784].forEach((f, i) => this.chime(f, 3.5, 0.03, i * 0.15))
+  }
+
+  /** A soft footstep on polished stone. */
+  step() {
+    if (!this.ctx || !this.master || !this.enabled || this.scene !== 'atrium') return
+    const ctx = this.ctx
+    const t = ctx.currentTime
+    const src = ctx.createBufferSource()
+    if (!this.stepBuf) {
+      this.stepBuf = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate)
+      const d = this.stepBuf.getChannelData(0)
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 6)
+    }
+    src.buffer = this.stepBuf
+    const bp = ctx.createBiquadFilter()
+    bp.type = 'bandpass'
+    bp.frequency.value = 900 + Math.random() * 500
+    bp.Q.value = 1.4
+    const g = ctx.createGain()
+    g.gain.value = 0.05
+    src.connect(bp).connect(g)
+    g.connect(this.master)
+    if (this.indoor) g.connect(this.indoor.reverb)
+    src.start(t)
+  }
+  private stepBuf: AudioBuffer | null = null
 
   private noiseBuffer(ctx: AudioContext, seconds: number) {
     const buf = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate)

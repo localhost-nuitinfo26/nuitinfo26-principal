@@ -34,3 +34,47 @@ export const SkipIcon = () => (
     <path d="M1.5 2l5 4-5 4zM10 2v8" />
   </svg>
 )
+
+export const PauseIcon = () => (
+  <svg {...base}>
+    <path d="M9 6v12M15 6v12" />
+  </svg>
+)
+
+export const PlayIcon = () => (
+  <svg {...base}>
+    <path d="M8 5.5l11 6.5-11 6.5z" />
+  </svg>
+)
+
+export const CloseIcon = () => (
+  <svg {...base}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </svg>
+)
+
+export const ReplayIcon = () => (
+  <svg {...base}>
+    <path d="M5 12a7 7 0 1 0 2.1-5" />
+    <path d="M5 4.5V8h3.5" />
+  </svg>
+)
+
+export const ChatIcon = () => (
+  <svg {...base}>
+    <path d="M4.5 5.5h15v10h-8l-4.5 3.5v-3.5h-2.5z" />
+  </svg>
+)
+
+export const CompassIcon = () => (
+  <svg {...base}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M14.8 9.2l-1.6 4-4 1.6 1.6-4z" />
+  </svg>
+)
+
+export const NextIcon = () => (
+  <svg {...base}>
+    <path d="M5 12h13M13 7l5 5-5 5" />
+  </svg>
+)

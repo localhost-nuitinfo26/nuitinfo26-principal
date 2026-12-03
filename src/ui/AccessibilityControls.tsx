@@ -6,7 +6,7 @@ import { useT } from '../lib/useT'
 import { useStore } from '../state/store'
 import { AccessibilityIcon, SoundOffIcon, SoundOnIcon } from './Icons'
 
-function LanguageSelector() {
+export function LanguageSelector() {
   const lang = useStore((s) => s.lang)
   const setLang = useStore((s) => s.setLang)
   const t = useT()
@@ -29,7 +29,7 @@ function LanguageSelector() {
   )
 }
 
-function SoundToggle() {
+export function SoundToggle() {
   const sound = useStore((s) => s.sound)
   const setSound = useStore((s) => s.setSound)
   const t = useT()
@@ -55,7 +55,7 @@ function SoundToggle() {
   )
 }
 
-function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (b: boolean) => void; label: string; hint: string }) {
+export function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (b: boolean) => void; label: string; hint: string }) {
   const id = useId()
   return (
     <div className="a11y-row">

@@ -12,6 +12,29 @@ import { director } from './director'
  */
 export type Phase = 'loading' | 'intro' | 'ready' | 'entering' | 'entered'
 
+/** Which 3D world the shared canvas is showing. */
+export type World = 'exterior' | 'atrium'
+
+export type InteractionMode = 'text-voice' | 'text' | 'audio' | 'simple'
+
+export interface VisitorPrefs {
+  mode: InteractionMode
+  largeText: boolean
+  captions: boolean
+  audioDescriptions: boolean
+  accessibleNav: boolean
+  keyboardHints: boolean
+}
+
+export const DEFAULT_PREFS: VisitorPrefs = {
+  mode: 'text-voice',
+  largeText: false,
+  captions: true,
+  audioDescriptions: false,
+  accessibleNav: false,
+  keyboardHints: true,
+}
+
 export const LOAD_STEPS = ['fonts', 'scene', 'textures', 'gpu'] as const
 export type LoadStep = (typeof LOAD_STEPS)[number]
 
@@ -20,6 +43,16 @@ const STORAGE = {
   seen: 'm2046:intro-seen',
   reduced: 'm2046:reduced-motion',
   contrast: 'm2046:high-contrast',
+  prefs: 'm2046:visitor-prefs',
+}
+
+function readPrefs(): VisitorPrefs {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE.prefs) ?? 'null') as Partial<VisitorPrefs> | null
+    return raw ? { ...DEFAULT_PREFS, ...raw } : { ...DEFAULT_PREFS }
+  } catch {
+    return { ...DEFAULT_PREFS }
+  }
 }
 
 const read = (k: string) => {
@@ -61,6 +94,10 @@ interface State {
   dpr: number
   introSeen: boolean
   webgl: boolean
+  world: World
+  prefs: VisitorPrefs
+  setWorld: (w: World) => void
+  setPrefs: (p: Partial<VisitorPrefs>) => void
   setPhase: (p: Phase) => void
   setTextStep: (n: number) => void
   markLoaded: (s: LoadStep) => void
@@ -89,6 +126,15 @@ export const useStore = create<State>((set) => ({
   dpr: 1,
   introSeen: read(STORAGE.seen) === '1',
   webgl: true,
+  world: 'exterior',
+  prefs: readPrefs(),
+  setWorld: (world) => set({ world }),
+  setPrefs: (p) =>
+    set((st) => {
+      const prefs = { ...st.prefs, ...p }
+      write(STORAGE.prefs, JSON.stringify(prefs))
+      return { prefs }
+    }),
   setPhase: (phase) => set({ phase }),
   setTextStep: (textStep) => set({ textStep }),
   markLoaded: (s) => set((st) => (st.loaded[s] ? st : { loaded: { ...st.loaded, [s]: true } })),

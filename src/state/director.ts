@@ -19,6 +19,8 @@ export const director = {
   hoverTarget: 0,
   /** 0 → 1: entrance transition into the portal. */
   enter: 0,
+  /** 0 → 1: the time tunnel between the exterior and the atrium. */
+  warp: 0,
   /** Normalised pointer position, -1 … 1. */
   pointerX: 0,
   pointerY: 0,
@@ -37,4 +39,5 @@ export function resetDirector() {
   director.hover = 0
   director.hoverTarget = 0
   director.enter = 0
+  director.warp = 0
 }

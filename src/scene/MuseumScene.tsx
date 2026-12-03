@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { Suspense, lazy, useEffect, useMemo } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import { QUALITY } from '../config/quality'
 import { PALETTE } from '../config/theme'
@@ -14,7 +14,10 @@ import { PostFX } from './PostFX'
 import { SceneLighting } from './SceneLighting'
 import { FOG_COLOR, SkyEnvironment } from './SkyEnvironment'
 import { TimePortal } from './TimePortal'
+import { TransitionTunnel } from './TransitionTunnel'
 import { disposeTextures } from './textures'
+
+const AtriumWorld = lazy(() => import('../atrium/AtriumWorld'))
 
 /** Compiles every shader up front, then reports the GPU as ready after two real frames. */
 function GpuReady() {
@@ -39,7 +42,8 @@ function GpuReady() {
   return null
 }
 
-function World() {
+/** The museum exterior: plaza, facade and the time portal (Part 01). */
+function ExteriorWorld() {
   const tier = useStore((s) => s.tier)
   const markLoaded = useStore((s) => s.markLoaded)
   const q = QUALITY[tier]
@@ -64,9 +68,32 @@ function World() {
       <TimePortal materials={materials} segments={q.segments} texSize={q.texture} swirlCount={q.swirl} shadows={shadows} />
       <MuseumPlaza materials={materials} reflector={q.reflector} texSize={q.texture} mistLayers={q.mist} shadows={shadows} />
       <AtmosphericParticles count={q.dust} />
-      <PostFX q={q} />
-      <PerformanceManager />
       <GpuReady />
+    </>
+  )
+}
+
+/**
+ * Scene manager: one canvas and renderer for the whole museum. Worlds are
+ * swapped inside it (no reload); the transition tunnel, post-processing and the
+ * performance manager are shared.
+ */
+function Worlds() {
+  const tier = useStore((s) => s.tier)
+  const world = useStore((s) => s.world)
+  const q = QUALITY[tier]
+  return (
+    <>
+      {world === 'exterior' ? (
+        <ExteriorWorld />
+      ) : (
+        <Suspense fallback={null}>
+          <AtriumWorld />
+        </Suspense>
+      )}
+      <TransitionTunnel count={tier === 'low' ? 350 : 700} />
+      <PostFX q={q} interior={world === 'atrium'} />
+      <PerformanceManager />
     </>
   )
 }
@@ -74,7 +101,6 @@ function World() {
 export default function MuseumScene() {
   const tier = useStore((s) => s.tier)
   const dpr = useStore((s) => s.dpr)
-  const phase = useStore((s) => s.phase)
   const setWebgl = useStore((s) => s.setWebgl)
   const q = QUALITY[tier]
 
@@ -85,7 +111,6 @@ export default function MuseumScene() {
       dpr={dpr}
       flat
       shadows={q.shadows > 0 ? 'percentage' : false}
-      frameloop={phase === 'entered' ? 'never' : 'always'}
       camera={{ fov: 48, near: 0.3, far: 2500, position: [0, 9, 200] }}
       gl={{ antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }}
       onCreated={({ gl }) => {
@@ -97,7 +122,7 @@ export default function MuseumScene() {
         })
       }}
     >
-      <World />
+      <Worlds />
     </Canvas>
   )
 }
