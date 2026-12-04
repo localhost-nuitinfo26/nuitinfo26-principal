@@ -28,6 +28,12 @@ export function PerformanceManager() {
   const acc = useRef({ frames: 0, time: 0 })
 
   const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  useEffect(() => {
+    // development only: lets the scripts in scripts/ inspect the scene graph
+    if (import.meta.env.DEV) Object.assign(window, { __scene: scene, __camera: camera })
+  }, [scene])
   useEffect(() => {
     window.__m2046 = perfStats
     // count every pass of a frame (scene + post-processing), reset once per frame below

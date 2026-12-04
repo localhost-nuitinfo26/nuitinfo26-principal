@@ -8,7 +8,7 @@ import { WebGLFallback } from '../fallback/WebGLFallback'
 import type { Journey } from '../config/atriumI18n'
 import { HeroOverlay } from '../ui/HeroOverlay'
 import { LoadingScreen } from '../ui/LoadingScreen'
-import { enterMuseum, exitToEntrance, preloadAtrium } from '../transition/SceneTransitionManager'
+import { enterJourney, enterMuseum, exitToEntrance, preloadAtrium } from '../transition/SceneTransitionManager'
 import { veil as veilCtl } from '../transition/veil'
 import { playIntro } from './IntroSequence'
 
@@ -102,6 +102,12 @@ export function IntroPage({ onEntranceComplete, onJourneySelected, onThematicWor
     const id = window.setTimeout(() => {
       setLoadingGone(true)
       const st = useStore.getState()
+      // development shortcut for tests and screenshots: ?journey opens Chronos directly
+      if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('journey')) {
+        st.setPhase('ready')
+        void enterJourney()
+        return
+      }
       const force = new URLSearchParams(window.location.search).get('intro')
       const mode = st.reducedMotion || !st.webgl ? 'reduced' : force === 'full' ? 'full' : st.introSeen ? 'quick' : 'full'
       playIntro(mode)

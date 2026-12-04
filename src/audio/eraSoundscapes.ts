@@ -196,6 +196,17 @@ export function buildEraLayer(ctx: Ctx, dest: AudioNode, reverb: AudioNode, plac
     srcs.push(lfo)
     const murmur = bed(ctx, out, 'lowpass', 280, 0.5, 0.03)
     srcs.push(murmur.src)
+    // water: a soft trickle from the pools and channels, with the odd droplet
+    const trickle = bed(ctx, out, 'bandpass', 1900, 0.8, 0.01, false)
+    srcs.push(trickle.src)
+    const wl = ctx.createOscillator()
+    wl.frequency.value = 0.31
+    const wg = ctx.createGain()
+    wg.gain.value = 0.005
+    wl.connect(wg).connect(trickle.g.gain)
+    wl.start()
+    srcs.push(wl)
+    stops.push(every(0.5, 1.6, () => tone(ctx, out, 900 + Math.random() * 900, 0.07, 0.004, 'sine', 0, Math.random() * 1.4 - 0.7, 1500 + Math.random() * 900)))
     stops.push(
       every(2, 6, () => {
         const base = 2500 + Math.random() * 1800

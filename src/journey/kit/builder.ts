@@ -87,7 +87,8 @@ export class Builder {
       if (list.length > 1) list.forEach((g) => g.dispose())
       merged.computeBoundingSphere()
       const mesh = new THREE.Mesh(merged, mat)
-      mesh.castShadow = !!opts.shadows && !(mat as THREE.MeshBasicMaterial).transparent
+      // shells (walls, ceilings, floors) receive shadows but never cast them: the sun enters through openings
+      mesh.castShadow = !!opts.shadows && !(mat as THREE.MeshBasicMaterial).transparent && !mat.userData.noCast
       mesh.receiveShadow = !!opts.shadows
       group.add(mesh)
     }

@@ -245,6 +245,14 @@ export function Classifier() {
   const [fy, setFy] = useState('60')
   const ready = hasBothClasses(samples)
   const model = useMemo(() => (ready ? train(samples) : null), [samples, ready])
+  // mirrored on the 3D research terminal (2026)
+  useEffect(() => {
+    const ml = journeyRuntime.ml
+    ml.samples = samples
+    ml.w = model ? { w1: model.w1, w2: model.w2, b: model.b } : null
+    ml.probe = probe && model ? { ...probe, p: predict(model, probe.x, probe.y) } : null
+    ml.v++
+  }, [samples, model, probe])
   const acc = model ? Math.round(accuracy(model, samples) * 100) : 0
   const grid = useMemo(() => {
     if (!model) return []

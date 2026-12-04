@@ -105,8 +105,9 @@ function placePlayer(x: number, z: number, yaw: number, pitch = 0.02) {
 function frameSpot(id: string, pitch = 0.22) {
   const it = rt.interactables.find((i) => i.id === id)
   if (!it) return false
-  const yaw = Math.atan2(rt.cam.x - it.x, rt.cam.z - it.z)
-  Object.assign(rt.inspect, { x: it.x, y: it.y, z: it.z, yaw, pitch, dist: it.view ?? 2.4, rotY: 0, rotX: 0, zoom: 1 })
+  const f = it.frame ?? it
+  const yaw = it.frameYaw ?? Math.atan2(rt.cam.x - f.x, rt.cam.z - f.z)
+  Object.assign(rt.inspect, { x: f.x, y: f.y, z: f.z, yaw, pitch: it.framePitch ?? pitch, dist: it.view ?? 2.4, rotY: 0, rotX: 0, zoom: 1 })
   rt.camMode = 'inspect'
   return true
 }
@@ -324,6 +325,17 @@ export const journeyFlow = {
       return n ? void journeyFlow.travelTo(n) : journeyFlow.finale()
     }
     if (id === 'atrium') return void journeyFlow.returnToAtrium()
+    if (id.startsWith('demo:')) return journeyFlow.demo(id.slice(5))
+  },
+
+  /** A hands-on exhibit: starts its animation in the scene and NOUR explains it. */
+  demo(name: string) {
+    rt.demos[name] = performance.now() / 1000
+    const line = (T().scene.demos as Record<string, string>)[name]
+    if (line) {
+      sayAside(line, 'explaining', 'idle')
+      announcer(line)
+    }
   },
 
   openPanel(p: JourneyPanel) {
@@ -467,6 +479,35 @@ export const journeyFlow = {
     rt.tree = new Set(list)
     journeyFlow.completeExperience('2046-priorities')
     window.dispatchEvent(new CustomEvent('museum2046:priorities', { detail: { priorities: list } }))
+    if (J().place === '2046' && list.length) journeyFlow.treeCinematic()
+  },
+
+  /**
+   * The Tree of Humanity answers the visitor's priorities: energy runs from the
+   * roots up the trunk into the chosen branches, knowledge particles rise and
+   * NOUR concludes. Skippable (NOUR's Skip button); instant with reduced motion.
+   */
+  treeCinematic() {
+    const st = J()
+    const tree = rt.interactables.find((i) => i.id === 'installation')
+    closeAll()
+    releasePointer()
+    rt.inputBlocked = true
+    st.setExperience('NOUR_DIALOGUE')
+    if (tree) {
+      Object.assign(rt.inspect, { x: tree.x, y: 6.2, z: tree.z, yaw: Math.atan2(rt.cam.x - tree.x, rt.cam.z - tree.z), pitch: 0.12, dist: (tree.view ?? 14) + 4, rotY: 0, rotX: 0, zoom: 1 })
+      rt.camMode = 'inspect'
+    }
+    rt.treeFlow = 0
+    tl?.kill()
+    tl = gsap.timeline().to(rt, { treeFlow: 1, duration: reduced() ? 0.01 : 6.5, ease: 'power1.inOut' })
+    audio.materialize()
+    const end = () => {
+      tl?.progress(1)
+      rt.treeFlow = 1
+      journeyFlow.explore()
+    }
+    dialogue.play('treeLit', () => T().scene.treeLit, { anims: ['explaining', 'speaking', 'greeting'], after: 'idle', onDone: end })
   },
 
   openAsk() {
@@ -604,7 +645,7 @@ export const journeyFlow = {
     }
     if (!tree) return finish()
     const x = tree.x
-    const z = tree.z + 5.2
+    const z = tree.z + (tree.view ?? 5.2)
     rt.guiding = true
     rt.camMode = 'free'
     const pl = rt.player
@@ -700,3 +741,6 @@ async function corridorGlide(dest: EraId, crossing: boolean) {
   await veil.to(1, 0.38, PLACES[dest].tint)
   rt.guiding = false
 }
+
+// development only: test scripts set viewpoints and trigger interactions directly
+if (import.meta.env.DEV) Object.assign(window, { __jflow: journeyFlow, __jrt: rt })

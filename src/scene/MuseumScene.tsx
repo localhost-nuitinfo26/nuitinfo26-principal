@@ -94,7 +94,7 @@ function Worlds() {
         <Suspense fallback={null}>{world === 'atrium' ? <AtriumWorld /> : <JourneyWorld />}</Suspense>
       )}
       <TransitionTunnel count={tier === 'low' ? 350 : 700} />
-      <PostFX q={q} interior={world !== 'exterior'} bloom={world === 'journey' ? PLACES[place].bloom : 1} />
+      <PostFX q={q} interior={world !== 'exterior'} bloom={world === 'journey' ? PLACES[place].bloom : 1} grain={world === 'journey' ? (PLACES[place].grain ?? 1) : 1} />
       <PerformanceManager />
     </>
   )

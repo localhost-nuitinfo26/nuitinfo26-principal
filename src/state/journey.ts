@@ -152,6 +152,12 @@ export interface Interactable {
   facing: number
   /** Camera distance when this spot is framed (installation, experience). */
   view?: number
+  /** What the camera frames when this spot opens (default: the spot itself), e.g. the globe a terminal drives. */
+  frame?: { x: number; y: number; z: number }
+  /** Fixed camera yaw for framing (otherwise taken from where the visitor stands). */
+  frameYaw?: number
+  /** Camera pitch for framing (default 0.22 rad). */
+  framePitch?: number
 }
 
 export interface BoxCollider {
@@ -199,6 +205,12 @@ export const journeyRuntime = {
   highlight: null as string | null,
   /** Selected priorities lit on the Tree of Humanity (mirrors progress). */
   tree: new Set<string>(),
+  /** Hands-on exhibits: start time (performance.now() / 1000) of each demonstration. */
+  demos: {} as Record<string, number>,
+  /** 0 → 1 the Tree of Humanity's energy (roots, trunk, then the chosen branches). */
+  treeFlow: 0,
+  /** The 2026 classifier, mirrored on the research terminal's screen (bumped on change). */
+  ml: { samples: [] as { x: number; y: number; label: 0 | 1 }[], w: null as null | { w1: number; w2: number; b: number }, probe: null as null | { x: number; y: number; p: number }, v: 0 },
   /** City simulation weights 0 … 6 (2036). */
   city: { energy: 3, transport: 3, water: 3 },
   /** 2016 data journey: active route as a list of [lon, lat] points and progress. */

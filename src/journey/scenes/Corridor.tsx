@@ -10,7 +10,7 @@ import { JOURNEY_UI } from '../content/strings'
 import { Builder, tube } from '../kit/builder'
 import { canvasTex, FONT, rand } from '../kit/textures'
 import { CORRIDOR as C, MARKERS, THRESHOLD_Z } from '../places'
-import { clickable, Dust, Sign, TimeDoor, usePalette, usePlaceLayout, useStatic } from './kit'
+import { clickable, Dust, noCast, Sign, TimeDoor, usePalette, usePlaceLayout, useStatic } from './kit'
 import { glyphAtlas, previewTex } from './previews'
 
 const LEN = C.start - C.end
@@ -102,7 +102,7 @@ function useShell(P: ReturnType<typeof usePalette>) {
       { repeat: [18, 30] },
     )
     P.tex(panel)
-    const shellMat = P.std('#9aa3ae', 0.42, 0.75, { map: panel, side: THREE.BackSide, envMapIntensity: 0.9 })
+    const shellMat = noCast(P.std('#9aa3ae', 0.42, 0.75, { map: panel, side: THREE.BackSide, envMapIntensity: 0.9 }))
     b.add(new THREE.CylinderGeometry(SHELL_R, SHELL_R, LEN, 48, 1, true), shellMat, 0, AXIS_Y, MID, 0, Math.PI / 2)
     // walkway: titanium plates with a gold inlay
     const plates = P.tex(
@@ -149,7 +149,7 @@ function useShell(P: ReturnType<typeof usePalette>) {
     // ceiling light line
     b.block(P.glow('#e9f2ff', 1.4), 0.08, 0.02, LEN, 0, AXIS_Y + SHELL_R - 0.05, MID)
     // end wall with the Chronos emblem; entrance wall around the door
-    b.add(new THREE.CircleGeometry(SHELL_R, 48), P.std('#1d2228', 0.4, 0.7), 0, AXIS_Y, C.end + 0.01)
+    b.add(new THREE.CircleGeometry(SHELL_R, 48), noCast(P.std('#1d2228', 0.4, 0.7)), 0, AXIS_Y, C.end + 0.01)
     b.add(new THREE.TorusGeometry(1.3, 0.05, 8, 64), gold, 0, 2.2, C.end + 0.05)
     b.add(new THREE.TorusGeometry(0.9, 0.02, 8, 64), P.glow('#ffd27a', 1.8), 0, 2.2, C.end + 0.06)
     const ent = new THREE.Shape()
@@ -161,7 +161,7 @@ function useShell(P: ReturnType<typeof usePalette>) {
     hole.lineTo(-1.2, 1.25)
     hole.lineTo(-1.2, -AXIS_Y)
     ent.holes.push(hole)
-    b.add(new THREE.ShapeGeometry(ent, 32), P.std('#1d2228', 0.4, 0.7, { side: THREE.DoubleSide }), 0, AXIS_Y, C.start + 0.75)
+    b.add(new THREE.ShapeGeometry(ent, 32), noCast(P.std('#1d2228', 0.4, 0.7, { side: THREE.DoubleSide })), 0, AXIS_Y, C.start + 0.75)
     return b.build()
   })
 }

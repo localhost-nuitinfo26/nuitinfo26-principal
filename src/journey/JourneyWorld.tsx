@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { Suspense, lazy, useEffect, useMemo, useRef, type ComponentType, type LazyExoticComponent } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
+import { QUALITY } from '../config/quality'
+import { useStore } from '../state/store'
 import { Environment, Lightformer } from '@react-three/drei'
 import { Nour } from '../atrium/nour/Nour'
 import { journeyRuntime, useJourney, type Place } from '../state/journey'
@@ -20,6 +22,7 @@ const ERA_SCENES = Object.fromEntries(Object.entries(ERA_LOADERS).map(([id, load
  * strengths follow the place, scaled by the arrival light-up.
  */
 function LightRig({ place }: { place: Place }) {
+  const scene = useThree((s) => s.scene)
   const hemi = useRef<THREE.HemisphereLight>(null)
   const sun = useRef<THREE.DirectionalLight>(null)
   const p0 = useRef<THREE.PointLight>(null)
@@ -38,7 +41,34 @@ function LightRig({ place }: { place: Place }) {
       p.distance = c.distance
     })
   }, [cfg])
+  const shadowSize = useStore((s) => QUALITY[s.tier].shadows)
+  useEffect(() => {
+    const s = sun.current
+    if (!s) return
+    s.castShadow = shadowSize > 0
+    s.shadow.mapSize.set(shadowSize || 512, shadowSize || 512)
+    Object.assign(s.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 90 })
+    s.shadow.camera.updateProjectionMatrix()
+    s.shadow.bias = -0.0004
+    s.shadow.normalBias = 0.03
+    s.shadow.map?.dispose()
+    s.shadow.map = null
+    scene.add(s.target)
+    return () => {
+      scene.remove(s.target)
+    }
+  }, [shadowSize, scene])
+  const dir = useMemo(() => new THREE.Vector3(...cfg.sun.pos).normalize(), [cfg])
   useFrame(() => {
+    // the sun's shadow follows the visitor (32 m square), snapped to its texels to avoid shimmering
+    const s = sun.current
+    if (s) {
+      const step = 32 / (shadowSize || 512)
+      const x = Math.round(journeyRuntime.player.x / step) * step
+      const z = Math.round(journeyRuntime.player.z / step) * step
+      s.target.position.set(x, 0, z)
+      s.position.set(x + dir.x * 40, dir.y * 40, z + dir.z * 40)
+    }
     const k = 0.3 + 0.7 * journeyRuntime.lights
     if (hemi.current) hemi.current.intensity = cfg.hemi.intensity * k
     if (sun.current) sun.current.intensity = cfg.sun.intensity * k

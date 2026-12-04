@@ -10,12 +10,20 @@ import { Palette } from '../kit/palette'
 import { labelTex } from '../kit/textures'
 import { buildModel, DISPLAY_SCALE, modelAnimator } from '../models'
 import { PLACES } from '../places'
+import { QUALITY } from '../../config/quality'
+import { useStore } from '../../state/store'
 
 /** One palette per scene, disposed with it. */
 export function usePalette() {
   const P = useMemo(() => new Palette(), [])
   useEffect(() => () => P.dispose(), [P])
   return P
+}
+
+/** Marks a material as part of a building shell: it receives shadows but does not cast them. */
+export function noCast<T extends THREE.Material>(m: T) {
+  m.userData.noCast = true
+  return m
 }
 
 /** A static group built once (geometries disposed on unmount). */
@@ -27,13 +35,16 @@ export function useStatic<T extends THREE.Object3D>(build: () => T, deps: unknow
 }
 
 /** Build a static environment with a Builder: merged meshes plus its colliders (geometries disposed on unmount). */
-export function useBuilt(fn: (b: Builder) => void, deps: unknown[] = []) {
+/** Builds a merged environment; objects returned by `fn` (animated parts) are added to the group. */
+export function useBuilt(fn: (b: Builder) => void | THREE.Object3D[], deps: unknown[] = []) {
   const built = useMemo(() => {
     const b = new Builder()
-    fn(b)
+    const extra = fn(b)
     const boxes = b.boxes
     const circles = b.circles
-    return { group: b.build(), boxes, circles }
+    const group = b.build({ shadows: QUALITY[useStore.getState().tier].shadows > 0 })
+    if (Array.isArray(extra)) extra.forEach((o) => group.add(o))
+    return { group, boxes, circles }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
   useEffect(() => () => disposeGroup(built.group), [built])
@@ -154,6 +165,7 @@ export function Station({
   scale,
   plinth = 'round',
   color = '#d4b477',
+  plinthColor = '#1b2028',
   screen,
   children,
 }: {
@@ -167,6 +179,7 @@ export function Station({
   scale?: number
   plinth?: 'round' | 'square' | 'none'
   color?: string
+  plinthColor?: string
   screen?: THREE.Texture
   children?: ReactNode
 }) {
@@ -174,6 +187,10 @@ export function Station({
   const built = useMemo(() => {
     const g = buildModel(model, P, { screen })
     g.scale.setScalar(s)
+    g.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (m.isMesh && !(m.material as THREE.Material).transparent) m.castShadow = true
+    })
     const box = new THREE.Box3().setFromObject(g)
     const c = box.getCenter(new THREE.Vector3())
     const size = box.getSize(new THREE.Vector3())
@@ -229,7 +246,7 @@ export function Station({
     },
     [geo],
   )
-  const mats = useMemo(() => ({ body: P.std('#1b2028', 0.4, 0.5), cap: P.std('#d4b477', 0.28, 1) }), [P])
+  const mats = useMemo(() => ({ body: P.std(plinthColor, 0.4, plinthColor === '#1b2028' ? 0.5 : 0.05), cap: P.std('#d4b477', 0.28, 1) }), [P, plinthColor])
 
   return (
     <group position={[x, y, z]} rotation-y={ry} {...clickable(`artifact:${id}`)}>

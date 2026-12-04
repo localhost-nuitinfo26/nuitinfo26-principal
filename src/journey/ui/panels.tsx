@@ -19,6 +19,22 @@ export function useJT() {
 export const TOTAL_ARTIFACTS = ARTIFACTS.length
 
 /** Prompt text for an interactable id. */
+const DEMO_GALLERY: Record<string, keyof ReturnType<typeof useJT>['scene']['galleries']> = {
+  servers: 'cloud',
+  core: 'core',
+  robot: 'robotics',
+  energy: 'energy',
+  transit: 'transit',
+  water: 'water',
+  farm: 'farm',
+  assist: 'assist',
+  tree: 'tree',
+  clinic: 'health',
+  knowledge: 'knowledge',
+  power: 'power',
+  voyage: 'voyage',
+}
+
 export function promptLabel(t: ReturnType<typeof useJT>, lang: 'en' | 'fr' | 'ar', id: string, place: string) {
   if (id.startsWith('artifact:')) {
     const a = artifactById(id.slice(9))
@@ -33,6 +49,10 @@ export function promptLabel(t: ReturnType<typeof useJT>, lang: 'en' | 'fr' | 'ar
   if (id === 'next' && isEra(place)) {
     const n = nextEra(place)
     return n ? `${t.hud.next(n)} — ${ERAS[n].text[lang].title}` : t.hud.finish
+  }
+  if (id.startsWith('demo:')) {
+    const g = DEMO_GALLERY[id.slice(5)]
+    return g ? t.scene.start(t.scene.galleries[g]) : id
   }
   if (id === 'door') return t.prompts.door
   if (id === 'atrium') return t.prompts.exit

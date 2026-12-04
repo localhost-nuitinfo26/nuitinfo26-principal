@@ -10,7 +10,7 @@ import { ERAS } from '../content'
 import { JOURNEY_UI } from '../content/strings'
 import { canvasTex, FONT, rand, tileTex } from '../kit/textures'
 import { buildModel } from '../models'
-import { clickable, Dust, PlaceReady, Sign, Station, TimeDoor, useBuilt, usePalette, usePlaceLayout } from './kit'
+import { clickable, Dust, noCast, PlaceReady, Sign, Station, TimeDoor, useBuilt, usePalette, usePlaceLayout } from './kit'
 import { EarlyWebScreen } from './earlyWeb'
 
 const X = 8
@@ -136,9 +136,9 @@ function useRoom(P: ReturnType<typeof usePalette>) {
     ceil.repeat.set(8, 7.5)
     const plasterT = P.tex(tileTex('plaster', 6))
     plasterT.repeat.set(4, 1)
-    const floor = P.std('#ffffff', 0.62, 0, { map: lino, envMapIntensity: 0.4 })
-    const ceiling = P.std('#f2eee4', 0.9, 0, { map: ceil })
-    const plaster = P.std('#efe2c8', 0.92, 0, { map: plasterT })
+    const floor = noCast(P.std('#ffffff', 0.62, 0, { map: lino, envMapIntensity: 0.4 }))
+    const ceiling = noCast(P.std('#f2eee4', 0.9, 0, { map: ceil }))
+    const plaster = noCast(P.std('#efe2c8', 0.92, 0, { map: plasterT }))
     const wood = P.std('#7a5634', 0.6, 0.02)
     const darkWood = P.std('#4f3520', 0.55, 0.02)
     const white = P.std('#f1eee6', 0.5, 0.05)
