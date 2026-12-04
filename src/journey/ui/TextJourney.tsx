@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Dialog } from '../../atrium/ui/Dialog'
 import { addOnce, useJourney } from '../../state/journey'
 import { useStore } from '../../state/store'
@@ -20,10 +19,7 @@ export function TextJourney({ standalone = false, onAtrium }: { standalone?: boo
   const simple = useStore((s) => s.prefs.mode === 'simple')
   const discovered = useJourney((s) => s.progress.discovered)
   const update = useJourney((s) => s.update)
-  const [thematic, setThematic] = useState(false)
   const seen = (id: string) => update((p) => ({ discovered: addOnce(p.discovered, id) }))
-
-  if (thematic) return <ThematicPlaceholderText onBack={() => setThematic(false)} />
 
   const body = (
     <>
@@ -171,11 +167,11 @@ export function TextJourney({ standalone = false, onAtrium }: { standalone?: boo
             type="button"
             className="at-btn ghost"
             onClick={() => {
-              window.dispatchEvent(new CustomEvent('museum2046:thematic-worlds', { detail: { priorities: useJourney.getState().progress.priorities } }))
-              setThematic(true)
+              useJourney.getState().restart()
+              window.scrollTo({ top: 0 })
             }}
           >
-            {t.final.thematic}
+            {t.final.restart}
           </button>
         </div>
       </section>
@@ -200,19 +196,6 @@ export function TextJourney({ standalone = false, onAtrium }: { standalone?: boo
         </button>
       </div>
     </Dialog>
-  )
-}
-
-function ThematicPlaceholderText({ onBack }: { onBack: () => void }) {
-  const t = useJT()
-  return (
-    <main className="at-text-page jr-text-page">
-      <p className="at-dev-label">{t.final.placeholderTitle}</p>
-      <p>{t.final.placeholderBody}</p>
-      <button type="button" className="at-btn primary" onClick={onBack}>
-        {t.final.back}
-      </button>
-    </main>
   )
 }
 

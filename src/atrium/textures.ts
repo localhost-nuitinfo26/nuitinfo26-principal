@@ -137,7 +137,7 @@ const floorPx = (x: number, z: number, size: number) => [size / 2 + (x / FLOOR_S
 /**
  * Light inlays set into the floor, as an additive mask (white on black). The
  * engraved timeline runs from the arrival portal to the dais; guide lines lead
- * to the three gates.
+ * to the two gates.
  */
 export function inlayTexture(size: number) {
   const { c, ctx } = makeCanvas(size, size)

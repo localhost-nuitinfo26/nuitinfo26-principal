@@ -10,7 +10,7 @@ import { dialogue } from '../dialogue'
 import { flow, onJourneySelected, setAnnouncer } from '../flow'
 import { DialoguePanel } from './DialoguePanel'
 import { Joystick } from './Joystick'
-import { AskPanel, CorePanel, GatePanel, JourneyPlaceholder, NavList, PauseMenu, PersonalizePanel, TextVersion, promptLabel } from './Panels'
+import { AskPanel, CorePanel, GatePanel, NavList, PauseMenu, PersonalizePanel, TextVersion, promptLabel } from './Panels'
 import { useAT } from './useAT'
 import { useAtriumInput } from './useAtriumInput'
 
@@ -41,7 +41,6 @@ export default function AtriumOverlay({ onExit, onJourneySelected: onSelected }:
   const [announce, setAnnounce] = useState('')
   const [hint, setHint] = useState(false)
   const [touch] = useState(() => matchMedia('(pointer: coarse)').matches)
-  const [textPick, setTextPick] = useState<Journey | null>(null)
 
   useAtriumInput()
 
@@ -95,33 +94,17 @@ export default function AtriumOverlay({ onExit, onJourneySelected: onSelected }:
             <LanguageSelector />
           </nav>
         </header>
-        {textPick ? (
-          <JourneyPlaceholder
-            journey={textPick}
-            onBack={() => {
-              setTextPick(null)
-            }}
-          />
-        ) : (
-          <TextVersion
-            standalone
-            onExit={onExit}
-            onChoose={(j) => {
-              if (j === 'guided' || j === 'personal') {
-                // Gate I: the Chronos journey; Gate II: the four thematic worlds (as their text versions)
-                useAtrium.getState().setJourney(j)
-                window.dispatchEvent(new CustomEvent('museum2046:journey-selected', { detail: { journey: j } }))
-                onSelected?.(j)
-                void import('../../transition/SceneTransitionManager').then((m) => (j === 'guided' ? m.enterJourney() : m.enterThemes()))
-                return
-              }
-              useAtrium.getState().setJourney(j)
-              window.dispatchEvent(new CustomEvent('museum2046:journey-selected', { detail: { journey: j } }))
-              onSelected?.(j)
-              setTextPick(j)
-            }}
-          />
-        )}
+        <TextVersion
+          standalone
+          onExit={onExit}
+          onChoose={(j) => {
+            // Gate I: the Chronos journey; Gate II: the four thematic worlds (as their text versions)
+            useAtrium.getState().setJourney(j)
+            window.dispatchEvent(new CustomEvent('museum2046:journey-selected', { detail: { journey: j } }))
+            onSelected?.(j)
+            void import('../../transition/SceneTransitionManager').then((m) => (j === 'guided' ? m.enterJourney() : m.enterThemes()))
+          }}
+        />
       </div>
     )
   }
@@ -216,7 +199,6 @@ export default function AtriumOverlay({ onExit, onJourneySelected: onSelected }:
       {panel === 'nav' && <NavList />}
       {panel === 'text' && <TextVersion onChoose={pick} onExit={onExit} />}
 
-      {destination && <JourneyPlaceholder journey={destination} onBack={flow.backFromDestination} />}
 
       <p className="sr-only" aria-live="polite">
         {announce}

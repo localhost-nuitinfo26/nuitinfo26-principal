@@ -16,11 +16,10 @@ Its story spans forty years, 2006 to 2046. The visitor is a "Time Traveler" who 
 Current location: the Grand Atrium, a circular reception hall about 38 m across and 23 m high, with sixteen titanium columns, a balcony ring, a ceiling of concentric golden rings around a skylight, and a chronological timeline engraved in the floor (2006, 2016, 2026, 2036, 2046).
 At the centre stands the Humanity Core: a holographic Earth about five metres across, with lines of light between cities and three rings carrying the years.
 NOUR (Narrative Orientation and Universal Reception) is the museum's holographic guide.
-Three journey gates surround the atrium:
-- Gate I, "The Guided Journey": a chronological tour of the most important moments, led by NOUR.
-- Gate II, "Your Own Story": the visitor chooses subjects (science, medicine, technology, education, environment) and NOUR builds a personal route.
-- Gate III, "Beyond the Known": free exploration without a fixed path.
-The galleries behind the gates are still being built; they open in the next chapter of the project.
+Two journey gates stand on either side of the Humanity Core, mirrored about the arrival axis:
+- Gate I, "The Guided Journey" (front left): a chronological walk through five 3D rooms, 2006, 2016, 2026, 2036 and 2046, ending at the Tree of Humanity, where the visitor chooses priorities for the future.
+- Gate II, "Your Own Story" (front right): the Hall of Knowledge opens onto four 3D worlds the visitor explores in any order: the Intelligence Nexus (artificial intelligence), the Human Frontier (life and medicine), Beyond Earth (space, with a lunar mission) and the Living Planet (climate, water and energy).
+The 2036 and 2046 rooms are imagined scenarios, clearly labelled as such; everything else is documented history and science.
 Visitors can walk (W A S D / Z Q S D / arrows, mouse to look, E to interact; on phones a left pad and drag to look), or use guided navigation, and can change language (English, French, Arabic), voice, captions, contrast, text size and motion at any time.
 
 Documented history 2006-2026 (real events; keep dates exact):
@@ -50,9 +49,9 @@ export const SCRIPTED_TOPICS: ScriptedTopic[] = [
     id: 'where',
     keywords: { en: ['where', 'am i', 'this place', 'room', 'hall', 'atrium'], fr: ['où', 'ou suis', 'cet endroit', 'salle', 'atrium'], ar: ['أين', 'المكان', 'القاعة', 'البهو'] },
     answer: {
-      en: 'You are in the Grand Atrium of MUSEUM 2046, the circular hall just behind the time portal. In the centre turns the Humanity Core, and three gates around us lead to three different journeys.',
-      fr: 'Vous êtes dans le Grand Atrium du MUSÉE 2046, la salle circulaire juste derrière le portail temporel. Au centre tourne le Cœur de l’Humanité, et trois portes autour de nous mènent à trois voyages différents.',
-      ar: 'أنت في البهو الكبير لمتحف 2046، القاعة الدائرية خلف بوابة الزمن مباشرة. في الوسط يدور قلب الإنسانية، وثلاث بوابات حولنا تقود إلى ثلاث رحلات مختلفة.',
+      en: 'You are in the Grand Atrium of MUSEUM 2046, the circular hall just behind the time portal. In the centre turns the Humanity Core, and the two gates on either side lead to two different journeys.',
+      fr: 'Vous êtes dans le Grand Atrium du MUSÉE 2046, la salle circulaire juste derrière le portail temporel. Au centre tourne le Cœur de l’Humanité, et les deux portes de part et d’autre mènent à deux voyages différents.',
+      ar: 'أنت في البهو الكبير لمتحف 2046، القاعة الدائرية خلف بوابة الزمن مباشرة. في الوسط يدور قلب الإنسانية، والبوابتان على جانبيه تقودان إلى رحلتين مختلفتين.',
     },
   },
   {
@@ -86,9 +85,9 @@ export const SCRIPTED_TOPICS: ScriptedTopic[] = [
     id: 'explore',
     keywords: { en: ['how', 'explore', 'move', 'walk', 'control', 'navigate', 'gate'], fr: ['comment', 'explorer', 'déplacer', 'marcher', 'commande', 'porte'], ar: ['كيف', 'أستكشف', 'أتحرك', 'المشي', 'البوابة'] },
     answer: {
-      en: 'Walk with W A S D, Z Q S D or the arrow keys, and click the view to look around — on a phone, use the left pad and drag. Press E near something to interact. Or open “Destinations” and I will take you there. Each of the three gates starts a different journey.',
-      fr: 'Déplacez-vous avec Z Q S D, W A S D ou les flèches, et cliquez sur la vue pour regarder — sur téléphone, utilisez le pavé gauche et glissez. Appuyez sur E près d’un élément pour interagir. Ou ouvrez « Destinations » et je vous y emmène. Chacune des trois portes ouvre un voyage différent.',
-      ar: 'تحرّك بالمفاتيح W A S D أو Z Q S D أو الأسهم، وانقر على المشهد للنظر حولك — وعلى الهاتف استخدم اللوحة اليسرى والسحب. اضغط E قرب أي عنصر للتفاعل. أو افتح «الوجهات» وسآخذك إليها. كل بوابة من البوابات الثلاث تبدأ رحلة مختلفة.',
+      en: 'Walk with W A S D, Z Q S D or the arrow keys, and click the view to look around — on a phone, use the left pad and drag. Press E near something to interact. Or open “Destinations” and I will take you there. Each of the two gates starts a different journey.',
+      fr: 'Déplacez-vous avec Z Q S D, W A S D ou les flèches, et cliquez sur la vue pour regarder — sur téléphone, utilisez le pavé gauche et glissez. Appuyez sur E près d’un élément pour interagir. Ou ouvrez « Destinations » et je vous y emmène. Chacune des deux portes ouvre un voyage différent.',
+      ar: 'تحرّك بالمفاتيح W A S D أو Z Q S D أو الأسهم، وانقر على المشهد للنظر حولك — وعلى الهاتف استخدم اللوحة اليسرى والسحب. اضغط E قرب أي عنصر للتفاعل. أو افتح «الوجهات» وسآخذك إليها. كل بوابة من البوابتين تبدأ رحلة مختلفة.',
     },
   },
   {

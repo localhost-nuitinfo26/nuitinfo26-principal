@@ -36,15 +36,15 @@ export const TALK_LOOK: V3 = (() => {
 })()
 const PORTAL_P: V3 = [0, L.portal.y, L.portal.r - 0.6]
 
-/** Arrival cinematic, five beats in one continuous move: emerge → dome → Core → the three gates → NOUR. */
+/** Arrival cinematic, five beats in one continuous move: emerge → dome → Core → the two gates → NOUR. */
 const ARRIVAL_FULL: Key[] = [
   { t: 0, p: PORTAL_P, l: [0, 3.7, 9] },
   { t: 0.12, p: [0, 2.7, 15.9], l: [0, 4.8, 8] },
   { t: 0.3, p: [0.6, 2.3, 14.3], l: [0, 19, 1] },
   { t: 0.47, p: [2.6, 2.0, 12.6], l: [0, 6.2, 0] },
-  { t: 0.6, p: [2.5, 1.9, 11.9], l: [15, 3.6, 1.5] },
-  { t: 0.71, p: [1.6, 1.82, 11.6], l: [0, 4, -18] },
-  { t: 0.83, p: [0.0, 1.72, 11.5], l: [-15, 3.6, 1.5] },
+  { t: 0.6, p: [2.5, 1.9, 11.9], l: [13.3, 3.6, -13.3] },
+  { t: 0.71, p: [1.6, 1.82, 11.6], l: [0, 5.2, -15] },
+  { t: 0.83, p: [0.0, 1.72, 11.5], l: [-13.3, 3.6, -13.3] },
   { t: 1, p: TALK, l: TALK_LOOK },
 ]
 const ARRIVAL_SHORT: Key[] = [

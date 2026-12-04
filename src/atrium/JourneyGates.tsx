@@ -111,53 +111,6 @@ function symbolTexture(kind: number) {
   return t
 }
 
-function compassTexture() {
-  const s = 1024
-  const c = document.createElement('canvas')
-  c.width = c.height = s
-  const x = c.getContext('2d')!
-  const m = s / 2
-  x.strokeStyle = '#fff'
-  x.fillStyle = '#fff'
-  x.lineWidth = 4
-  for (const r of [0.48, 0.44, 0.2]) {
-    x.beginPath()
-    x.arc(m, m, r * s, 0, Math.PI * 2)
-    x.stroke()
-  }
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * Math.PI * 2
-    const r0 = i % 8 === 0 ? 0.4 : 0.44
-    x.beginPath()
-    x.moveTo(m + Math.cos(a) * r0 * s, m + Math.sin(a) * r0 * s)
-    x.lineTo(m + Math.cos(a) * 0.48 * s, m + Math.sin(a) * 0.48 * s)
-    x.stroke()
-  }
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2 - Math.PI / 2
-    const len = (i % 2 === 0 ? 0.42 : 0.26) * s
-    const w = (i % 2 === 0 ? 0.05 : 0.035) * s
-    x.globalAlpha = i % 2 === 0 ? 0.95 : 0.6
-    x.beginPath()
-    x.moveTo(m + Math.cos(a) * len, m + Math.sin(a) * len)
-    x.lineTo(m + Math.cos(a + Math.PI / 2) * w, m + Math.sin(a + Math.PI / 2) * w)
-    x.lineTo(m, m)
-    x.closePath()
-    x.fill()
-    x.globalAlpha = 0.35
-    x.beginPath()
-    x.moveTo(m + Math.cos(a) * len, m + Math.sin(a) * len)
-    x.lineTo(m + Math.cos(a - Math.PI / 2) * w, m + Math.sin(a - Math.PI / 2) * w)
-    x.lineTo(m, m)
-    x.closePath()
-    x.fill()
-  }
-  const t = new THREE.CanvasTexture(c)
-  t.anisotropy = 8
-  t.needsUpdate = true
-  return t
-}
-
 const endGlowFrag = /* glsl */ `
 uniform vec3 uColor;
 uniform float uPower, uTime;
@@ -191,7 +144,7 @@ function Gate({ def, M, shadows, lights, onSelect }: GateProps) {
   const timeline = useRef<THREE.Group>(null)
   const light = useRef<THREE.PointLight>(null)
   const id = def.id
-  const corridorLen = id === 'free' ? 16 : 8
+  const corridorLen = 8
 
   const b = useMemo(() => {
     const geos: THREE.BufferGeometry[] = []
@@ -223,8 +176,8 @@ function Gate({ def, M, shadows, lights, onSelect }: GateProps) {
     const floorMat = new THREE.MeshStandardMaterial({ color: '#080b11', roughness: 0.45, metalness: 0.3, envMapIntensity: 0.25, polygonOffset: true, polygonOffsetFactor: -1 })
     mats.push(floorMat)
     box(W + 0.4, 0.04, corridorLen, 0, 0.0, zc, floorMat)
-    box(0.3, H + 0.4, corridorLen, -W / 2 - 0.15, H / 2, zc, id === 'free' ? M.ivory : M.wallDark)
-    box(0.3, H + 0.4, corridorLen, W / 2 + 0.15, H / 2, zc, id === 'free' ? M.ivory : M.wallDark)
+    box(0.3, H + 0.4, corridorLen, -W / 2 - 0.15, H / 2, zc, M.wallDark)
+    box(0.3, H + 0.4, corridorLen, W / 2 + 0.15, H / 2, zc, M.wallDark)
     box(W + 0.6, 0.3, corridorLen, 0, H + 0.15, zc, M.wallDark)
     const stripMat = new THREE.MeshBasicMaterial({ color: glowColor.clone().multiplyScalar(1.6), toneMapped: false })
     mats.push(stripMat)
@@ -233,7 +186,7 @@ function Gate({ def, M, shadows, lights, onSelect }: GateProps) {
       box(0.05, 0.05, corridorLen, s * (W / 2 - 0.05), H - 0.05, zc, stripMat)
     }
     // receding frames of light
-    for (let z = -DEPTH / 2 - 1.6; z > -DEPTH / 2 - corridorLen + 0.5; z -= id === 'free' ? 2.2 : 1.8) {
+    for (let z = -DEPTH / 2 - 1.6; z > -DEPTH / 2 - corridorLen + 0.5; z -= 1.8) {
       box(0.06, H, 0.06, -W / 2 + 0.03, H / 2, z, stripMat)
       box(0.06, H, 0.06, W / 2 - 0.03, H / 2, z, stripMat)
       box(W, 0.06, 0.06, 0, H - 0.03, z, stripMat)
@@ -312,15 +265,6 @@ function Gate({ def, M, shadows, lights, onSelect }: GateProps) {
       geos.push(ico, edges)
       mats.push(netMat, nodeMat)
       Object.assign(extra, { ico, edges, netMat, nodeMat, symbols })
-    } else {
-      const ct = compassTexture()
-      const cg = new THREE.PlaneGeometry(3.4, 3.4)
-      cg.rotateX(-Math.PI / 2)
-      const cm = new THREE.MeshBasicMaterial({ map: ct, color: new THREE.Color(PALETTE.ivory).multiplyScalar(0.9), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })
-      texs.push(ct)
-      geos.push(cg)
-      mats.push(cm)
-      Object.assign(extra, { cg, cm })
     }
     return { frameGeo, outlineGeo, outline2Geo, outlineMat, corr, stripMat, endMat, numGeo, numMat, insGeo, insMat, glowColor, geos, mats, texs, extra }
   }, [def, M, shadows, id, corridorLen])
@@ -418,7 +362,6 @@ function Gate({ def, M, shadows, lights, onSelect }: GateProps) {
             </group>
           </group>
         )}
-        {id === 'free' && <mesh geometry={ex.cg} material={ex.cm} position={[0, 0.009, 3.6]} renderOrder={1} />}
         {lights && <pointLight ref={light} position={[0, 3.2, 1.8]} color={def.glow} intensity={6} distance={16} decay={2} />}
       </group>
       <mesh geometry={b.insGeo} material={b.insMat} />

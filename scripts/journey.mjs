@@ -1,6 +1,7 @@
 // Walks Part 03 (Chronos): atrium → Gate I → guided intro → Time Corridor →
 // each era (arrival, artifact panel, 360° inspection, comparison, experience) →
-// speculative threshold → 2046 finale → thematic placeholder → back to the atrium.
+// speculative threshold → 2046 finale (three options) → continue exploring →
+// the physical portal back to the atrium → reload: progress survives.
 // Usage: node scripts/journey.mjs [baseUrl] [outDir]
 //   VIEW=desktop|mobile  ERAS=2006,2016,2026,2036,2046  QUERY=?lang=fr  FINALE=1  MOTION=reduce
 import { chromium } from 'playwright'
@@ -234,17 +235,30 @@ if (finale) {
   await page.waitForTimeout(1200)
   await shot('j61-final')
   const stored = await page.evaluate(() => localStorage.getItem('m2046:chronos'))
-  await page.click('.jr-final .jr-final-actions .at-btn.ghost') // continue to the thematic worlds (placeholder)
-  await page.waitForSelector('.jr-thematic', { timeout: 5000 })
-  await page.waitForTimeout(600)
-  await shot('j62-thematic-placeholder')
-  await page.click('.jr-thematic .at-btn.primary') // back to the final panel
-  await page.waitForSelector('.jr-final', { timeout: 5000 })
-  await page.click('.jr-final .jr-final-actions .at-btn.primary') // return to the atrium
+  const options = await page.locator('.jr-final .jr-final-actions .at-btn').allTextContents()
+  // "Continue exploring": the panel closes and the visitor walks again in 2046
+  await page.click('.jr-final .jr-final-actions .at-btn:nth-child(2)')
+  await until(async () => !(await visible('.jr-final')) && (await state())?.place === '2046', { label: 'continue exploring', timeout: 10000 })
+  // walk back through the physical portal to the Grand Atrium
+  await page.evaluate(() => {
+    const r = window.__jrt
+    const n = r.interactables.find((i) => i.id === 'atrium')
+    Object.assign(r.player, { x: n.x, z: n.z + 1.6, yaw: 0, pitch: 0, vx: 0, vz: 0 })
+  })
+  await page.waitForTimeout(1000)
+  const portalPrompt = await page.textContent('.at-prompt').catch(() => null)
+  await page.keyboard.press('KeyE')
   await page.waitForFunction(() => !document.querySelector('.journey-ui') && document.querySelector('.atrium-ui'), null, { timeout: 30000 })
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.veil')).opacity < 0.05, null, { timeout: 30000 })
   await page.waitForTimeout(800)
   await shot('j63-back-in-atrium')
+  const atriumGates = await page.evaluate(() => [...document.querySelectorAll('.atrium-ui [data-experience]')].length)
+  // local progress survives a reload
+  await page.reload({ waitUntil: 'load' })
+  await page.waitForTimeout(3000)
+  const afterReload = await page.evaluate(() => JSON.parse(localStorage.getItem('m2046:chronos') ?? 'null'))
+  stamp('final options', { options, portalPrompt, atriumGates })
+  stamp('after reload', { visited: afterReload?.visited, discovered: afterReload?.discovered?.length, priorities: afterReload?.priorities, finished: afterReload?.finished })
   stamp('back in atrium', { stored: stored?.slice(0, 300) })
 }
 

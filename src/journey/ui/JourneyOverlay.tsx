@@ -15,7 +15,7 @@ import { ERAS, isEra } from '../content'
 import { journeyFlow, nextEra, onThematicWorlds, setJourneyAnnouncer } from '../flow'
 import { journeyScripted } from '../scripted'
 import { ExperiencePanel } from './experiences'
-import { ArtifactPanel, ComparePanel, FinalPanel, InspectorBar, InstallationPanel, JourneyNav, JourneyPause, promptLabel, ResumeCard, ThematicPlaceholder, Timeline, useJT } from './panels'
+import { ArtifactPanel, ComparePanel, FinalPanel, InspectorBar, InstallationPanel, JourneyNav, JourneyPause, promptLabel, ResumeCard, Timeline, useJT } from './panels'
 import { TextJourney } from './TextJourney'
 import { isThemePlace } from '../../themes/types'
 
@@ -56,7 +56,7 @@ const journeyController: InputController = {
 }
 
 export interface JourneyOverlayProps {
-  /** Host callback for the "Continue to the Thematic Worlds" action (Part 04 placeholder). */
+  /** Host callback when the visitor moves on to the thematic worlds. */
   onThematicWorlds?: () => void
 }
 
@@ -249,7 +249,6 @@ export default function JourneyOverlay({ onThematicWorlds: onThematic }: Journey
       {panel === 'personalize' && <PersonalizePanel onClose={journeyFlow.closePanel} />}
       {panel === 'text' && <TextJourney onAtrium={backToAtrium} />}
       {panel === 'final' && <FinalPanel />}
-      {panel === 'thematic' && <ThematicPlaceholder />}
       {inspecting && <InspectorBar />}
 
       <p className="sr-only" aria-live="polite">

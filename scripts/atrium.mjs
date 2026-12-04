@@ -1,5 +1,5 @@
 // Walks the full Part 02 flow: exterior → portal transition → atrium arrival →
-// NOUR → introduction → personalisation → exploration → gate → journey → back.
+// NOUR → introduction → personalisation → exploration → Gate II → Hall of Knowledge → back.
 // Usage: node scripts/atrium.mjs [baseUrl] [outDir]   (VIEW=desktop|mobile, QUERY=...)
 import { chromium } from 'playwright'
 import fs from 'node:fs'
@@ -98,14 +98,18 @@ await shot('12-gate')
 await page.click('.gate-personal .at-actions .at-btn.primary')
 await page.waitForTimeout(1600)
 await shot('13-journey')
-await page.waitForSelector('.at-destination', { timeout: 12000 })
+// Gate II opens the Hall of Knowledge (Part 04); come back through its Atrium action
+await page.waitForSelector('.th-ui', { timeout: 90000 })
+await page.waitForFunction(() => getComputedStyle(document.querySelector('.veil')).opacity < 0.05, null, { timeout: 30000 })
 await page.waitForTimeout(900)
 const stored = await page.evaluate(() => localStorage.getItem('m2046:journey'))
-stamp('destination', { exp: await exp(), stored })
-await shot('14-destination')
-await page.click('.at-destination .at-btn')
+stamp('hall of knowledge', { place: await page.evaluate(() => document.querySelector('.journey-ui')?.getAttribute('data-place')), stored })
+await shot('14-hall')
+await page.locator('.jr-actions-hud .at-btn', { hasText: /Atrium|البهو/ }).click()
+await page.waitForSelector('.atrium-ui:not(.journey-ui)', { timeout: 60000 })
+await page.waitForFunction(() => getComputedStyle(document.querySelector('.veil')).opacity < 0.05, null, { timeout: 30000 })
 await page.waitForTimeout(1500)
-stamp('back in atrium', { exp: await exp() })
+stamp('back in atrium', { exp: await exp(), gates: await page.evaluate(() => window.__m2046Gates ?? null) })
 await shot('15-back')
 // ask NOUR (scripted fallback unless the server has credentials)
 await page.click('.at-actions-hud .at-btn:nth-child(1)')

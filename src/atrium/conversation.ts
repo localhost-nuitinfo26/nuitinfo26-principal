@@ -47,7 +47,12 @@ export async function askNour(
       return scripted('not_configured')
     }
     if (!res.ok) return scripted('error')
-    const data = (await res.json()) as { answer?: string | null; declined?: boolean }
+    const data = (await res.json()) as { answer?: string | null; declined?: boolean; error?: string }
+    if (data.error === 'not_configured') {
+      // no AI credentials on this server (a normal set-up): use the curated texts for a while
+      aiUnavailableUntil = Date.now() + 5 * 60_000
+      return scripted('not_configured')
+    }
     if (data.declined || !data.answer) return scripted('declined')
     return { answer: data.answer, source: 'ai' }
   } catch {

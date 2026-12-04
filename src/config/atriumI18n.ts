@@ -1,7 +1,7 @@
 import type { Lang } from './i18n'
 
-export type Journey = 'guided' | 'personal' | 'free'
-export const JOURNEYS: Journey[] = ['guided', 'personal', 'free']
+export type Journey = 'guided' | 'personal'
+export const JOURNEYS: Journey[] = ['guided', 'personal']
 
 export interface GateText {
   numeral: string
@@ -61,11 +61,10 @@ export interface AtriumStrings {
     turnSoundOn: string
     noVoice: string
   }
-  gatePanel: { begin: string; notNow: string; destinationNote: string }
+  gatePanel: { begin: string; notNow: string }
   pause: { title: string; resume: string; reset: string; replay: string; personalize: string; textVersion: string; exit: string; help: string }
   keys: { move: string; look: string; interact: string; pause: string; reset: string; touchMove: string; touchLook: string }
   nav: { title: string; core: string; nour: string; gate: (n: string) => string; exit: string; open: string }
-  destination: { label: string; title: (name: string) => string; body: string; back: string }
   descriptions: { arrival: string; nour: string; core: string; gates: Record<Journey, string> }
   textVersion: { title: string; intro: string; transcript: string; journeys: string; choose: string; back: string }
   transition: string
@@ -96,8 +95,8 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
     ],
     welcomeBack: ['Welcome back, Time Traveler.', 'The museum remembered you. Where shall we go today?'],
     personalizeAsk: 'Every visitor experiences knowledge differently. Let us make this journey yours.',
-    explorationHint: 'Three journeys wait around this hall. Walk toward a gate, or ask me anything.',
-    explorationHintTouch: 'Three journeys wait around this hall. Move with the left pad, look by dragging, or ask me anything.',
+    explorationHint: 'Two journeys wait on either side of the Humanity Core. Walk toward a gate, or ask me anything.',
+    explorationHintTouch: 'Two journeys wait on either side of the Humanity Core. Move with the left pad, look by dragging, or ask me anything.',
     coreTitle: 'The Humanity Core',
     coreBody:
       'Forty years of discoveries, challenges, and human imagination. Every achievement is part of a larger story — the story of humanity.',
@@ -115,13 +114,6 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
         subtitle: 'Discover what inspires you.',
         nour: 'Choose the subjects that inspire you, and I will create a journey around your curiosity.',
         nourSimple: 'Pick the topics you like. I will build a visit around them.',
-      },
-      free: {
-        numeral: 'III',
-        inscription: 'Beyond the Known',
-        subtitle: 'Explore without boundaries.',
-        nour: 'The museum is yours to discover. Follow your curiosity wherever it takes you.',
-        nourSimple: 'Go anywhere you like. There is no fixed path.',
       },
     },
     prompts: {
@@ -168,7 +160,7 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
       turnSoundOn: 'Turn sound on',
       noVoice: 'No voice for this language on this device — subtitles only.',
     },
-    gatePanel: { begin: 'Begin this journey', notNow: 'Not now', destinationNote: 'Opens in the next chapter' },
+    gatePanel: { begin: 'Begin this journey', notNow: 'Not now' },
     pause: {
       title: 'Paused',
       resume: 'Resume',
@@ -189,21 +181,14 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
       touchLook: 'Drag — look',
     },
     nav: { title: 'Go to', core: 'The Humanity Core', nour: 'NOUR', gate: (n) => n, exit: 'The entrance', open: 'Destinations' },
-    destination: {
-      label: 'Development placeholder',
-      title: (n) => n,
-      body: 'Your choice is saved. This gallery is built in the next chapter of MUSEUM 2046.',
-      back: 'Return to the Grand Atrium',
-    },
     descriptions: {
       arrival:
         'You step out of the portal into a vast circular hall. Dark stone floor, tall titanium columns, a balcony ring, and a ceiling of golden concentric rings around a luminous opening. In the centre, a holographic Earth turns above a pedestal.',
       nour: 'To your left, a woman made of soft cyan light forms on a round platform: dark midnight-blue coat, gold collar, hair in a low bun. She smiles and raises her hand in welcome.',
       core: 'A five-metre holographic Earth: continents drawn in dots of light, thin lines of connection between cities, and three slow rings carrying the years 2006 to 2046.',
       gates: {
-        guided: 'Gate I, on the left: a tall gold archway crowned by clock-like rings, a floating timeline from 2006 to 2046.',
-        personal: 'Gate II, straight ahead: a cyan archway with a slowly turning network of light and five symbols: science, medicine, technology, education, environment.',
-        free: 'Gate III, on the right: an open ivory passage with a compass rose on the floor and a long lit corridor beyond.',
+        guided: 'Gate I, ahead on the left, beyond the Humanity Core: a tall gold archway crowned by clock-like rings, a floating timeline from 2006 to 2046.',
+        personal: 'Gate II, ahead on the right, mirroring Gate I: a cyan archway with a slowly turning network of light. It leads to the Hall of Knowledge and four worlds: the Intelligence Nexus, the Human Frontier, Beyond Earth and the Living Planet.',
       },
     },
     textVersion: {
@@ -241,8 +226,8 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
     ],
     welcomeBack: ['Bon retour, voyageur du temps.', 'Le musée se souvient de vous. Où allons-nous aujourd’hui ?'],
     personalizeAsk: 'Chaque visiteur vit le savoir à sa manière. Faisons de ce voyage le vôtre.',
-    explorationHint: 'Trois voyages vous attendent autour de cette salle. Avancez vers une porte, ou posez-moi une question.',
-    explorationHintTouch: 'Trois voyages vous attendent. Déplacez-vous avec le pavé gauche, regardez en glissant, ou posez-moi une question.',
+    explorationHint: 'Deux voyages vous attendent de part et d’autre du Cœur de l’Humanité. Avancez vers une porte, ou posez-moi une question.',
+    explorationHintTouch: 'Deux voyages vous attendent de part et d’autre du Cœur. Déplacez-vous avec le pavé gauche, regardez en glissant, ou posez-moi une question.',
     coreTitle: 'Le Cœur de l’Humanité',
     coreBody:
       'Quarante années de découvertes, de défis et d’imagination humaine. Chaque réussite fait partie d’une histoire plus grande — l’histoire de l’humanité.',
@@ -260,13 +245,6 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
         subtitle: 'Découvrez ce qui vous inspire.',
         nour: 'Choisissez les sujets qui vous inspirent, et je créerai un voyage autour de votre curiosité.',
         nourSimple: 'Choisissez vos sujets préférés. Je construirai une visite autour d’eux.',
-      },
-      free: {
-        numeral: 'III',
-        inscription: 'Au-delà du Connu',
-        subtitle: 'Explorez sans limites.',
-        nour: 'Le musée est à vous. Suivez votre curiosité, où qu’elle vous mène.',
-        nourSimple: 'Allez où vous voulez. Il n’y a pas de chemin imposé.',
       },
     },
     prompts: {
@@ -313,7 +291,7 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
       turnSoundOn: 'Activer le son',
       noVoice: 'Aucune voix pour cette langue sur cet appareil — sous-titres seulement.',
     },
-    gatePanel: { begin: 'Commencer ce voyage', notNow: 'Pas maintenant', destinationNote: 'Ouvre au prochain chapitre' },
+    gatePanel: { begin: 'Commencer ce voyage', notNow: 'Pas maintenant' },
     pause: {
       title: 'Pause',
       resume: 'Reprendre',
@@ -334,21 +312,14 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
       touchLook: 'Glisser — regarder',
     },
     nav: { title: 'Aller à', core: 'Le Cœur de l’Humanité', nour: 'NOUR', gate: (n) => n, exit: 'L’entrée', open: 'Destinations' },
-    destination: {
-      label: 'Espace en développement',
-      title: (n) => n,
-      body: 'Votre choix est enregistré. Cette galerie sera construite au prochain chapitre de MUSÉE 2046.',
-      back: 'Revenir au Grand Atrium',
-    },
     descriptions: {
       arrival:
         'Vous sortez du portail dans une immense salle circulaire. Sol de pierre sombre, hautes colonnes de titane, un balcon circulaire et un plafond d’anneaux dorés autour d’une ouverture lumineuse. Au centre, une Terre holographique tourne au-dessus d’un piédestal.',
       nour: 'À votre gauche, une femme faite de lumière cyan se forme sur une plateforme ronde : long manteau bleu nuit, col doré, cheveux en chignon bas. Elle sourit et lève la main pour vous accueillir.',
       core: 'Une Terre holographique de cinq mètres : continents dessinés en points de lumière, fines lignes reliant les villes, et trois anneaux lents portant les années 2006 à 2046.',
       gates: {
-        guided: 'Porte I, à gauche : une haute arche dorée couronnée d’anneaux d’horloge et d’une frise chronologique de 2006 à 2046.',
-        personal: 'Porte II, en face : une arche cyan avec un réseau de lumière qui tourne lentement et cinq symboles : science, médecine, technologie, éducation, environnement.',
-        free: 'Porte III, à droite : un passage ouvert ivoire, une rose des vents au sol et un long couloir éclairé.',
+        guided: 'Porte I, devant à gauche, au-delà du Cœur de l’Humanité : une haute arche dorée couronnée d’anneaux d’horloge et d’une frise chronologique de 2006 à 2046.',
+        personal: 'Porte II, devant à droite, en miroir de la Porte I : une arche cyan avec un réseau de lumière qui tourne lentement. Elle mène à la Salle du Savoir et à quatre mondes : le Nexus de l’Intelligence, la Frontière humaine, Au-delà de la Terre et la Planète vivante.',
       },
     },
     textVersion: {
@@ -386,8 +357,8 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
     ],
     welcomeBack: ['أهلًا بعودتك يا مسافر الزمن.', 'المتحف يتذكّرك. إلى أين نذهب اليوم؟'],
     personalizeAsk: 'كل زائر يعيش المعرفة على طريقته. لنجعل هذه الرحلة رحلتك.',
-    explorationHint: 'ثلاث رحلات تنتظرك حول هذه القاعة. تقدّم نحو إحدى البوابات، أو اسألني ما تشاء.',
-    explorationHintTouch: 'ثلاث رحلات تنتظرك. تحرّك باللوحة اليسرى، وانظر بالسحب، أو اسألني ما تشاء.',
+    explorationHint: 'رحلتان تنتظرانك على جانبَي قلب الإنسانية. تقدّم نحو إحدى البوابتين، أو اسألني ما تشاء.',
+    explorationHintTouch: 'رحلتان تنتظرانك على جانبَي القلب. تحرّك باللوحة اليسرى، وانظر بالسحب، أو اسألني ما تشاء.',
     coreTitle: 'قلب الإنسانية',
     coreBody: 'أربعون عامًا من الاكتشافات والتحديات والخيال الإنساني. كل إنجاز جزء من قصة أكبر — قصة الإنسانية.',
     gates: {
@@ -404,13 +375,6 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
         subtitle: 'اكتشف ما يلهمك.',
         nour: 'اختر المواضيع التي تلهمك، وسأصمّم رحلة حول فضولك.',
         nourSimple: 'اختر المواضيع التي تحبها، وسأبني زيارة حولها.',
-      },
-      free: {
-        numeral: 'III',
-        inscription: 'ما وراء المعروف',
-        subtitle: 'استكشف بلا حدود.',
-        nour: 'المتحف لك لتكتشفه. اتبع فضولك أينما قادك.',
-        nourSimple: 'اذهب حيث تشاء. لا يوجد مسار محدّد.',
       },
     },
     prompts: {
@@ -457,7 +421,7 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
       turnSoundOn: 'تشغيل الصوت',
       noVoice: 'لا يوجد صوت لهذه اللغة على هذا الجهاز — نص فقط.',
     },
-    gatePanel: { begin: 'ابدأ هذه الرحلة', notNow: 'ليس الآن', destinationNote: 'تُفتح في الفصل القادم' },
+    gatePanel: { begin: 'ابدأ هذه الرحلة', notNow: 'ليس الآن' },
     pause: {
       title: 'إيقاف مؤقت',
       resume: 'استئناف',
@@ -478,21 +442,14 @@ export const ATRIUM: Record<Lang, AtriumStrings> = {
       touchLook: 'السحب — النظر',
     },
     nav: { title: 'انتقل إلى', core: 'قلب الإنسانية', nour: 'نور', gate: (n) => n, exit: 'المدخل', open: 'الوجهات' },
-    destination: {
-      label: 'مساحة قيد التطوير',
-      title: (n) => n,
-      body: 'تم حفظ اختيارك. ستُبنى هذه القاعة في الفصل القادم من متحف 2046.',
-      back: 'العودة إلى البهو الكبير',
-    },
     descriptions: {
       arrival:
         'تخرج من البوابة إلى قاعة دائرية واسعة. أرضية من حجر داكن، وأعمدة عالية من التيتانيوم، وشرفة دائرية، وسقف من حلقات ذهبية متحدة المركز حول فتحة مضيئة. في الوسط، أرض هولوغرافية تدور فوق قاعدة.',
       nour: 'إلى يسارك، تتشكّل امرأة من ضوء سماوي هادئ على منصة دائرية: معطف طويل بلون أزرق ليلي، وياقة ذهبية، وشعر مرفوع. تبتسم وترفع يدها للترحيب.',
       core: 'أرض هولوغرافية بقطر خمسة أمتار: قارات مرسومة بنقاط من الضوء، وخطوط رفيعة تصل المدن، وثلاث حلقات بطيئة تحمل السنوات من 2006 إلى 2046.',
       gates: {
-        guided: 'البوابة الأولى، على اليسار: قوس ذهبي عالٍ تعلوه حلقات تشبه الساعة وخط زمني من 2006 إلى 2046.',
-        personal: 'البوابة الثانية، أمامك: قوس سماوي مع شبكة ضوئية تدور ببطء وخمسة رموز: العلوم، الطب، التقنية، التعليم، البيئة.',
-        free: 'البوابة الثالثة، على اليمين: ممرّ مفتوح بلون عاجي، وردة رياح على الأرض، وممرّ طويل مضاء.',
+        guided: 'البوابة الأولى، أمامك على اليسار خلف قلب الإنسانية: قوس ذهبي عالٍ تعلوه حلقات تشبه الساعة وخط زمني من 2006 إلى 2046.',
+        personal: 'البوابة الثانية، أمامك على اليمين، مقابلة للبوابة الأولى: قوس سماوي مع شبكة ضوئية تدور ببطء. تقود إلى قاعة المعرفة وأربعة عوالم: رابطة الذكاء، والحدود الإنسانية، وما وراء الأرض، والكوكب الحي.',
       },
     },
     textVersion: {

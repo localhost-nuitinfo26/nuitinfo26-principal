@@ -44,6 +44,7 @@ const STORAGE = {
   reduced: 'm2046:reduced-motion',
   contrast: 'm2046:high-contrast',
   prefs: 'm2046:visitor-prefs',
+  sound: 'm2046:sound',
 }
 
 function readPrefs(): VisitorPrefs {
@@ -142,7 +143,10 @@ export const useStore = create<State>((set) => ({
     write(STORAGE.lang, lang)
     set({ lang })
   },
-  setSound: (sound) => set({ sound }),
+  setSound: (sound) => {
+    write(STORAGE.sound, sound ? '1' : '0')
+    set({ sound })
+  },
   setReducedMotion: (reducedMotion) => {
     write(STORAGE.reduced, reducedMotion ? '1' : '0')
     director.reduced = reducedMotion
@@ -161,3 +165,20 @@ export const useStore = create<State>((set) => ({
   setWebgl: (webgl) => set({ webgl }),
 }))
 
+/*
+ * Sound is remembered between visits, but browsers only start audio after a
+ * gesture: a visitor who left it on gets it back at their first click or key.
+ */
+if (typeof window !== 'undefined' && read(STORAGE.sound) === '1') {
+  const wake = () => {
+    window.removeEventListener('pointerdown', wake, true)
+    window.removeEventListener('keydown', wake, true)
+    if (useStore.getState().sound) return
+    void import('../audio/AudioController').then(async ({ audio }) => {
+      await audio.enable()
+      useStore.getState().setSound(true)
+    })
+  }
+  window.addEventListener('pointerdown', wake, true)
+  window.addEventListener('keydown', wake, true)
+}

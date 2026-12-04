@@ -2,15 +2,15 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { buildInstances, type BoxInstance } from '../scene/geometry'
-import { ATRIUM_LAYOUT as L, polar } from './layout'
+import { ATRIUM_LAYOUT as L, GATES, polar } from './layout'
 import type { AtriumMaterials } from './materials'
 import { bandTextures } from './textures'
 
 const BAYS = L.pillarCount
 const APO = L.wallR // apothem of the 16-sided hall
 const BAY_W = 2 * APO * Math.tan(L.bay / 2) + 0.02
-/** Bays with openings: 0 = arrival portal (south), 4 = east gate, 8 = north gate, 12 = west gate. */
-const OPEN_BAYS = new Set([0, 4, 8, 12])
+/** Bays with openings: 0 = arrival portal (south), then one bay per journey gate. */
+const OPEN_BAYS = new Set([0, ...GATES.map((g) => Math.round(g.phi / L.bay) % 16)])
 
 /** Transform a box given in a bay's local frame (x along the wall, +z toward the hall centre). */
 function bayBox(bay: number, lx: number, ly: number, lz: number, w: number, h: number, d: number): BoxInstance {

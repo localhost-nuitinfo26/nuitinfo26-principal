@@ -53,7 +53,7 @@ class SceneBoundary extends Component<{ children: ReactNode; onError: () => void
 export interface IntroPageProps {
   /** Called once the visitor has crossed into the Grand Atrium. */
   onEntranceComplete?: () => void
-  /** Called when the visitor confirms a journey at one of the three gates (next chapters). */
+  /** Called when the visitor confirms a journey at one of the two gates. */
   onJourneySelected?: (journey: Journey) => void
   /**
    * Called when the visitor chooses "Continue to the Thematic Worlds" at the end

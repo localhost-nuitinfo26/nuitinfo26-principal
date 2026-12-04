@@ -581,36 +581,11 @@ export function FinalPanel() {
         <button ref={btn} type="button" className="at-btn primary" onClick={() => void journeyFlow.returnToAtrium()}>
           {t.final.atrium}
         </button>
-        <button type="button" className="at-btn ghost" onClick={journeyFlow.continueThematic}>
-          {t.final.thematic}
-        </button>
-      </div>
-      <button type="button" className="text-btn" onClick={journeyFlow.closeFinal}>
-        {t.final.back}
-      </button>
-    </section>
-  )
-}
-
-/** Part 04 is not built yet: say so plainly. */
-export function ThematicPlaceholder() {
-  const t = useJT()
-  const at = useAT()
-  const btn = useRef<HTMLButtonElement>(null)
-  useEffect(() => btn.current?.focus(), [])
-  return (
-    <section className="at-destination jr-thematic" role="dialog" aria-modal="true" aria-labelledby="jr-th-t">
-      <p className="at-dev-label">{at.destination.label}</p>
-      <h2 id="jr-th-t" className="at-dest-title">
-        {t.final.placeholderTitle}
-      </h2>
-      <p className="at-dest-body">{t.final.placeholderBody}</p>
-      <div className="jr-final-actions">
-        <button ref={btn} type="button" className="at-btn primary" onClick={() => useJourney.getState().setPanel('final')}>
+        <button type="button" className="at-btn ghost" onClick={journeyFlow.closeFinal}>
           {t.final.back}
         </button>
-        <button type="button" className="at-btn ghost" onClick={() => void journeyFlow.returnToAtrium()}>
-          {t.final.atrium}
+        <button type="button" className="at-btn ghost" onClick={journeyFlow.restart}>
+          {t.final.restart}
         </button>
       </div>
     </section>

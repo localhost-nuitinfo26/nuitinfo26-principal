@@ -228,35 +228,6 @@ export const flow = {
       flow.enterThemes()
       return
     }
-    st.setNour('farewell')
-    atriumRuntime.inputBlocked = true
-    atriumRuntime.camMode = 'free'
-    audio.gate()
-    const def = gateById(g)
-    const color = def.glow
-    const pl = atriumRuntime.player
-    moveTl?.kill()
-    const done = () => {
-      st.setDestination(g)
-      window.dispatchEvent(new CustomEvent('museum2046:journey-selected', { detail: { journey: g } }))
-      journeyHandler?.(g)
-      // the destination page carries the gate's light; lift the veil onto it
-      void veil.to(0, reduced() ? 0.3 : 0.8)
-    }
-    if (reduced()) {
-      veil.to(1, 0.5, color).then(done)
-      return
-    }
-    const stand = standFor(g)
-    const [ix, iz] = polar(GATE_R + 3.5, def.phi)
-    const yaw = yawTo(stand.x, stand.z, ix, iz)
-    atriumRuntime.guiding = true
-    moveTl = gsap
-      .timeline()
-      .to(pl, { x: stand.x, z: stand.z, yaw: nearestAngle(pl.yaw, yaw), pitch: 0.05, duration: 1.2, ease: 'power2.inOut' })
-      .to(atriumRuntime, { journeyMove: 1, duration: 2.2, ease: 'power1.in' }, 0.4)
-      .to(pl, { x: ix, z: iz, duration: 2, ease: 'power2.in' }, 1.1)
-      .add(() => void veil.to(1, 0.6, color).then(done), 2.4)
   },
 
   /**
@@ -374,31 +345,6 @@ export const flow = {
     setExp('FREE_ATRIUM_EXPLORATION')
     st.setNour('greeting')
     window.setTimeout(() => S().nour === 'greeting' && S().setNour('idle'), 1600)
-  },
-
-  /** Back from the (placeholder) destination to the atrium, in front of the gate. */
-  async backFromDestination() {
-    const st = S()
-    const g = st.destination ?? st.gate
-    await veil.to(1, reduced() ? 0.2 : 0.4, g ? gateById(g).glow : undefined)
-    st.setDestination(null)
-    st.setGate(null)
-    atriumRuntime.journeyMove = 0
-    atriumRuntime.guiding = false
-    if (g) {
-      const stand = standFor(g)
-      const pl = atriumRuntime.player
-      pl.x = stand.x
-      pl.z = stand.z
-      pl.yaw = yawTo(stand.x, stand.z, 0, 0)
-      pl.pitch = 0.08
-      pl.vx = pl.vz = 0
-    }
-    setExp('FREE_ATRIUM_EXPLORATION')
-    st.setNour('greeting')
-    window.setTimeout(() => S().nour === 'greeting' && S().setNour('idle'), 1500)
-    atriumRuntime.inputBlocked = false
-    void veil.to(0, reduced() ? 0.3 : 0.9)
   },
 
   /** Accessible navigation: glide (or fade) to a destination, then open it. */

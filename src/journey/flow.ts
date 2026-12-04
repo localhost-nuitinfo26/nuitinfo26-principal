@@ -619,6 +619,7 @@ export const journeyFlow = {
   restart() {
     J().restart()
     rt.tree = new Set()
+    rt.treeFlow = 0
     rt.branches = 0.08
     useJourney.setState({ resume: null })
     closeAll()
@@ -674,7 +675,7 @@ export const journeyFlow = {
     await exitJourneyToAtrium()
   },
 
-  /** Placeholder callback until Part 04 (the Thematic Worlds) exists. */
+  /** Gate II from the end of the Chronos journey (kept for the text version and host hooks). */
   continueThematic() {
     window.dispatchEvent(new CustomEvent('museum2046:thematic-worlds', { detail: { priorities: J().progress.priorities } }))
     thematicHandler?.()

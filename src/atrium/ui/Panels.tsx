@@ -49,7 +49,6 @@ export function GatePanel() {
           {t.gatePanel.notNow}
         </button>
       </div>
-      {gate === 'free' && <p className="at-small at-muted">{t.gatePanel.destinationNote}</p>}
     </Dialog>
   )
 }
@@ -415,32 +414,6 @@ export function TextVersion({ standalone = false, onChoose, onExit }: { standalo
 }
 
 /* ------------------------------------------------------------------ */
-/** Where a journey leads, until the next chapter is built. Says so plainly. */
-export function JourneyPlaceholder({ journey, onBack }: { journey: Journey; onBack: () => void }) {
-  const t = useAT()
-  const btn = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    btn.current?.focus()
-  }, [])
-  const g = t.gates[journey]
-  return (
-    <section className={`at-destination gate-${journey}`} role="dialog" aria-modal="true" aria-labelledby="dest-title">
-      <p className="at-dev-label">{t.destination.label}</p>
-      <p className="at-numeral big" aria-hidden="true">
-        {g.numeral}
-      </p>
-      <h2 id="dest-title" className="at-dest-title">
-        {t.destination.title(g.inscription)}
-      </h2>
-      <p className="at-subtitle">{g.subtitle}</p>
-      <p className="at-dest-body">{t.destination.body}</p>
-      <button ref={btn} type="button" className="at-btn primary" onClick={onBack}>
-        {t.destination.back}
-      </button>
-    </section>
-  )
-}
-
 /** Reads the current interaction prompt for the HUD. */
 export function promptLabel(t: ReturnType<typeof useAT>, id: InteractableId) {
   if (id === 'core') return t.prompts.core

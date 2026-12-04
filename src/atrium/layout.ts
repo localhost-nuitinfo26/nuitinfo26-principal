@@ -45,9 +45,10 @@ export interface GateDef {
 }
 
 export const GATES: GateDef[] = [
-  { id: 'guided', phi: 270 * DEG, color: '#d9b26f', glow: '#ffc978' },
-  { id: 'personal', phi: 180 * DEG, color: '#38e1ff', glow: '#5fe8ff' },
-  { id: 'free', phi: 90 * DEG, color: '#efe6d4', glow: '#fff3dc' },
+  // Two journeys, mirrored about the arrival axis: seen from the portal, the
+  // Humanity Core stands between Gate I (front left) and Gate II (front right).
+  { id: 'guided', phi: 225 * DEG, color: '#d9b26f', glow: '#ffc978' },
+  { id: 'personal', phi: 135 * DEG, color: '#38e1ff', glow: '#5fe8ff' },
 ]
 
 export const GATE_R = 18.85

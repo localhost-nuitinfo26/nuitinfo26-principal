@@ -46,7 +46,7 @@ const SEEN_KEY = 'm2046:atrium-seen'
 const readJourney = (): Journey | null => {
   try {
     const v = localStorage.getItem(JOURNEY_KEY)
-    return v === 'guided' || v === 'personal' || v === 'free' ? v : null
+    return v === 'guided' || v === 'personal' ? v : null
   } catch {
     return null
   }
@@ -162,7 +162,7 @@ export const atriumRuntime = {
   /** The player was placed explicitly (returning from the journey): do not take the camera's pose on hand-over. */
   placed: false,
   /** Proximity 0 → 1 per gate (for lighting). */
-  gateNear: { guided: 0, personal: 0, free: 0 } as Record<Journey, number>,
+  gateNear: { guided: 0, personal: 0 } as Record<Journey, number>,
   coreNear: 0,
   exitNear: 0,
   /** Smoothed pointer parallax for the conversation camera. */

@@ -3,7 +3,7 @@
  *
  * Credentials never reach the browser: the Anthropic client resolves them on the
  * server (ANTHROPIC_API_KEY, or an `ant auth login` profile). When none are
- * available the endpoint answers 503 and the client uses its scripted fallback,
+ * available the endpoint answers { error: "not_configured" } and the client uses its scripted fallback,
  * clearly labelled as such.
  */
 import Anthropic from '@anthropic-ai/sdk'
@@ -122,7 +122,7 @@ export async function handleNour(req: IncomingMessage, res: ServerResponse) {
   try {
     anthropic = getClient()
   } catch {
-    return send(res, 503, { error: 'not_configured' })
+    return send(res, 200, { answer: null, error: 'not_configured' })
   }
 
   try {
@@ -155,11 +155,11 @@ export async function handleNour(req: IncomingMessage, res: ServerResponse) {
     if (!text.trim()) return send(res, 502, { error: 'empty_answer' })
     return send(res, 200, { answer: clean(text), source: 'ai', model: response.model })
   } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) return send(res, 503, { error: 'not_configured' })
+    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) return send(res, 200, { answer: null, error: 'not_configured' })
     if (error instanceof Anthropic.RateLimitError) return send(res, 429, { error: 'rate_limited' })
     if (error instanceof Anthropic.APIError) return send(res, 502, { error: 'upstream', status: error.status })
     // Missing credentials surface as a plain Error from the client constructor/request.
-    return send(res, 503, { error: 'not_configured' })
+    return send(res, 200, { answer: null, error: 'not_configured' })
   }
 }
 
