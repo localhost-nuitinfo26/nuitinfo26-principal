@@ -179,6 +179,7 @@ export const flow = {
     } else {
       const g = id.slice(5) as Journey
       if (g === 'guided') void import('../transition/SceneTransitionManager').then((m) => m.preloadJourney())
+      if (g === 'personal') void import('../transition/SceneTransitionManager').then((m) => m.preloadThemes())
       dialogue.stop()
       setExp('JOURNEY_SELECTION')
       st.setGate(g)
@@ -221,6 +222,10 @@ export const flow = {
     dialogue.stop()
     if (g === 'guided') {
       flow.enterGuidedJourney()
+      return
+    }
+    if (g === 'personal') {
+      flow.enterThemes()
       return
     }
     st.setNour('farewell')
@@ -299,8 +304,55 @@ export const flow = {
     })
   },
 
-  /** Back from the Chronos journey: in front of the first gate, free to explore. */
-  returnFromJourney() {
+  /**
+   * Gate II — Your Own Story (Part 04): NOUR's words, the gate activates, the
+   * visitor glides through it, and the Hall of Knowledge loads behind the veil.
+   */
+  enterThemes() {
+    const st = S()
+    atriumRuntime.inputBlocked = true
+    atriumRuntime.camMode = 'free'
+    window.dispatchEvent(new CustomEvent('atrium:release-pointer'))
+    void import('../transition/SceneTransitionManager').then((m) => m.preloadThemes())
+    const def = gateById('personal')
+    const go = () => {
+      st.setNour('farewell')
+      audio.gate()
+      const done = () => {
+        window.dispatchEvent(new CustomEvent('museum2046:journey-selected', { detail: { journey: 'personal' } }))
+        journeyHandler?.('personal')
+        void import('../transition/SceneTransitionManager').then((m) => m.enterThemes())
+      }
+      if (reduced()) {
+        veil.to(1, 0.5, def.glow).then(done)
+        return
+      }
+      const pl = atriumRuntime.player
+      const stand = standFor('personal')
+      const [ix, iz] = polar(GATE_R + 3.5, def.phi)
+      const yaw = yawTo(stand.x, stand.z, ix, iz)
+      atriumRuntime.guiding = true
+      moveTl?.kill()
+      moveTl = gsap
+        .timeline()
+        .to(pl, { x: stand.x, z: stand.z, yaw: nearestAngle(pl.yaw, yaw), pitch: 0.05, duration: 1.2, ease: 'power2.inOut' })
+        .to(atriumRuntime, { journeyMove: 1, duration: 2.2, ease: 'power1.in' }, 0.4)
+        .to(pl, { x: ix, z: iz, duration: 2, ease: 'power2.in' }, 1.1)
+        .add(() => void veil.to(1, 0.6, def.glow).then(done), 2.4)
+    }
+    const [gx, gz] = polar(GATE_R, def.phi)
+    st.setNour('pointing', [gx, 3.4, gz])
+    void import('../themes/strings').then(({ THEME_UI }) =>
+      dialogue.play('themes-intro', () => [THEME_UI[useStore.getState().lang].hubIntro[0], THEME_UI[useStore.getState().lang].hubIntro[1]], {
+        anims: ['speaking', 'pointing'],
+        after: 'idle',
+        onDone: go,
+      }),
+    )
+  },
+
+  /** Back from the Chronos journey (gate I) or the Thematic Worlds (gate II): in front of that gate, free to explore. */
+  returnFromJourney(gate: 'guided' | 'personal' = 'guided') {
     const st = S()
     st.markSeen()
     st.setGate(null)
@@ -312,7 +364,7 @@ export const flow = {
     atriumRuntime.platform = 1
     atriumRuntime.lights = 1
     atriumRuntime.arrival = 1
-    const stand = standFor('guided')
+    const stand = standFor(gate)
     const pl = atriumRuntime.player
     Object.assign(pl, { x: stand.x, z: stand.z, yaw: yawTo(stand.x, stand.z, 0, 0), pitch: 0.06, vx: 0, vz: 0 })
     atriumRuntime.placed = true

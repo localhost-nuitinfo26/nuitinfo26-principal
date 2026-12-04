@@ -10,6 +10,8 @@ import { ARTIFACTS, artifactById, comparisonById, ERAS, isEra } from '../content
 import { JOURNEY_UI } from '../content/strings'
 import { ERA_IDS, type EraId } from '../content/types'
 import { journeyFlow, nextEra } from '../flow'
+import { THEME_UI } from '../../themes/strings'
+import { isWorld } from '../../themes/types'
 
 export function useJT() {
   const lang = useStore((s) => s.lang)
@@ -136,7 +138,7 @@ export function ArtifactPanel() {
   const spec = a.kind === 'speculative'
   const h = spec ? t.artifact.speculative : t.artifact.historical
   return (
-    <Dialog className={`at-side jr-artifact ${spec ? 'is-spec' : ''}`} kicker={`${a.era} · ${t.categories[a.category]}`} title={x.title} onClose={journeyFlow.closePanel} closeLabel={t.artifact.close}>
+    <Dialog className={`at-side jr-artifact ${spec ? 'is-spec' : ''}`} kicker={`${isWorld(a.era) ? THEME_UI[lang].worlds[a.era].title : a.era} · ${t.categories[a.category]}`} title={x.title} onClose={journeyFlow.closePanel} closeLabel={t.artifact.close}>
       <p className={`jr-badge ${spec ? 'spec' : 'hist'}`}>{spec ? t.speculativeShort : t.historical}</p>
       <p className="jr-period">{x.period}</p>
       <div className="jr-tools" role="group" aria-label={x.title}>

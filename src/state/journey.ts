@@ -1,8 +1,10 @@
 import { create } from 'zustand'
 import type { EraId, Priority } from '../journey/content/types'
+import type { ThemePlace } from '../themes/types'
 
 export type { EraId, Priority }
-export type Place = 'corridor' | EraId
+/** The corridor and the five eras (Part 03), the Hall of Knowledge and its worlds (Part 04). */
+export type Place = 'corridor' | EraId | ThemePlace
 
 /** Explicit visitor experience states for the Chronos journey (Part 03). */
 export type JourneyExperience =
@@ -29,10 +31,14 @@ export interface JourneyProgress {
   autoNarration: boolean
   thresholdSeen: boolean
   finished: boolean
+  /** Part 04: thematic worlds entered, achievements unlocked, subjects the visitor lingered on. */
+  worlds: string[]
+  badges: string[]
+  interests: string[]
 }
 
 const KEY = 'm2046:chronos'
-const EMPTY: JourneyProgress = { visited: [], discovered: [], completed: [], priorities: [], last: 'corridor', autoNarration: true, thresholdSeen: false, finished: false }
+const EMPTY: JourneyProgress = { visited: [], discovered: [], completed: [], priorities: [], last: 'corridor', autoNarration: true, thresholdSeen: false, finished: false, worlds: [], badges: [], interests: [] }
 
 function readProgress(): JourneyProgress {
   try {
@@ -48,6 +54,9 @@ function readProgress(): JourneyProgress {
       autoNarration: raw.autoNarration !== false,
       thresholdSeen: raw.thresholdSeen === true,
       finished: raw.finished === true,
+      worlds: arr<string>(raw.worlds),
+      badges: arr<string>(raw.badges),
+      interests: arr<string>(raw.interests),
     }
   } catch {
     return { ...EMPTY }
@@ -158,6 +167,8 @@ export interface Interactable {
   frameYaw?: number
   /** Camera pitch for framing (default 0.22 rad). */
   framePitch?: number
+  /** Fixed framing direction (same convention as the inspect yaw); default: from where the visitor stands. */
+  viewYaw?: number
 }
 
 export interface BoxCollider {
@@ -228,6 +239,27 @@ export const journeyRuntime = {
   branches: 0,
   /** Where the comparison platform stands (in front of the visitor). */
   compareAt: { x: 0, z: 0, yaw: 0 },
+  /** Part 04: terrain height under the visitor (the lunar landscape), or null for flat floors. */
+  ground: null as ((x: number, z: number) => number) | null,
+  /** Part 04: a round room (the Hall of Knowledge, the observatory, the biodome): the visitor stays inside the circle. */
+  round: null as { x: number; z: number; r: number } | null,
+  /** Driving the lunar rover: third-person camera behind the vehicle. */
+  rover: false,
+  /** 0 → 1 activity of the Artificial Mind (rises while the visitor trains the classifier). */
+  brain: 0,
+  /** Visible prediction pulse colour of the Artificial Mind: 0 class A, 1 class B. */
+  brainClass: 0,
+  /** Anatomy: the organ lit in the body model. */
+  organ: null as string | null,
+  /** Anatomy systems shown (skeleton, circulation, respiration, nerves, digestion). */
+  systems: { skeleton: true, circulation: true, respiration: true, nervous: true, digestion: true } as Record<string, boolean>,
+  /** Solar system: paused, and the selected body. */
+  solarPaused: false,
+  planet: null as string | null,
+  /** Lunar samples collected (ids). */
+  samples: new Set<string>(),
+  /** Living Planet levers, each 0 → 1. */
+  balance: { energy: 0.35, water: 0.35, biodiversity: 0.35, agriculture: 0.35 },
 }
 
 /** Keep a point inside the walkable area and outside obstacles (slides along them). */
@@ -236,6 +268,16 @@ export function collideJourney(p: { x: number; z: number }, radius = 0.32) {
   for (let it = 0; it < 2; it++) {
     p.x = Math.min(w.maxX - radius, Math.max(w.minX + radius, p.x))
     p.z = Math.min(w.maxZ - radius, Math.max(w.minZ + radius, p.z))
+    const o = journeyRuntime.round
+    if (o) {
+      const dx = p.x - o.x
+      const dz = p.z - o.z
+      const d = Math.hypot(dx, dz)
+      if (d > o.r - radius) {
+        p.x = o.x + (dx / d) * (o.r - radius)
+        p.z = o.z + (dz / d) * (o.r - radius)
+      }
+    }
     for (const c of journeyRuntime.circles) {
       const dx = p.x - c.x
       const dz = p.z - c.z

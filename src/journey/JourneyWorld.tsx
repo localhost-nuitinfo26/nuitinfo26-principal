@@ -13,8 +13,11 @@ import { JourneyCamera } from './JourneyCamera'
 import { nourYaw, PLACES } from './places'
 import { Corridor } from './scenes/Corridor'
 import { PlaceReady, select, Station, usePalette } from './scenes/kit'
+import { THEME_LOADERS } from '../themes/loaders'
+import { isThemePlace, type ThemePlace } from '../themes/types'
 
 const ERA_SCENES = Object.fromEntries(Object.entries(ERA_LOADERS).map(([id, load]) => [id, lazy(load)])) as Record<EraId, LazyExoticComponent<ComponentType>>
+const THEME_SCENES = Object.fromEntries(Object.entries(THEME_LOADERS).map(([id, load]) => [id, lazy(load)])) as Record<ThemePlace, LazyExoticComponent<ComponentType>>
 
 /**
  * One light rig for every place (same light count, so compiled shader programs
@@ -149,14 +152,15 @@ export default function JourneyWorld() {
   const place = useJourney((s) => s.place)
   const compare = useJourney((s) => s.compare)
   const cfg = PLACES[place]
-  const Era = place === 'corridor' ? null : ERA_SCENES[place]
+  const theme = isThemePlace(place)
+  const Era = place === 'corridor' ? null : isThemePlace(place) ? THEME_SCENES[place] : ERA_SCENES[place]
   return (
     <>
       <color key={`bg-${place}`} attach="background" args={[cfg.background]} />
       <fogExp2 key={`fog-${place}`} attach="fog" args={[cfg.fog.color, cfg.fog.density]} />
       <LightRig place={place} />
       <PlaceEnvironment place={place} />
-      <Corridor active={place === 'corridor'} />
+      {!theme && <Corridor active={place === 'corridor'} />}
       {place === 'corridor' && <PlaceReady key="corridor" place="corridor" />}
       <Suspense fallback={null}>{Era && <Era key={place} />}</Suspense>
       {compare && <ComparisonStage key={compare} id={compare} />}

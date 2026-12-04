@@ -138,6 +138,44 @@ export async function enterJourney() {
   }
 }
 
+let themesChunk: Promise<unknown> | null = null
+/** Load the Part 04 code (journey engine, hub scene, theme flow) ahead of time: called when the visitor faces Gate II. */
+export function preloadThemes() {
+  if (!themesChunk)
+    themesChunk = Promise.all([preloadJourney(), import('../themes/flow'), import('../themes/loaders').then((m) => m.preloadTheme('hub'))]).catch(() => (themesChunk = null))
+  return themesChunk
+}
+
+/**
+ * From the Grand Atrium's second gate into the Hall of Knowledge (Part 04): the
+ * atrium is unmounted, the hall mounted and compiled behind the veil, then the
+ * theme flow starts. Without WebGL the worlds open as their text version.
+ */
+export async function enterThemes() {
+  if (busy) return
+  busy = true
+  try {
+    const store = useStore.getState()
+    performance.mark('m2046:themes-enter')
+    veil.waiting(true)
+    const chunk = preloadThemes()
+    const [{ flow }, { themesFlow }] = await Promise.all([import('../atrium/flow'), import('../themes/flow'), chunk])
+    flow.teardown()
+    const js = useJourney.getState()
+    js.setReady(false)
+    js.setPlace('hub')
+    store.setWorld('journey')
+    audio.setScene('journey')
+    if (store.webgl) await waitFor(() => useJourney.getState().ready, 12000)
+    performance.mark('m2046:themes-ready')
+    veil.waiting(false)
+    if (store.webgl) themesFlow.start()
+    else void veil.to(0, 0.4)
+  } finally {
+    busy = false
+  }
+}
+
 /** From the journey back to the Grand Atrium, in front of the first gate. */
 export async function exitJourneyToAtrium() {
   if (busy) return
@@ -148,13 +186,16 @@ export async function exitJourneyToAtrium() {
     await veil.to(1, reduced ? 0.3 : 0.6, GUIDED_TINT)
     veil.waiting(true)
     const [{ journeyFlow }, { flow }] = await Promise.all([import('../journey/flow'), import('../atrium/flow'), preloadAtrium()])
+    const { isThemePlace } = await import('../themes/types')
+    const gate = isThemePlace(useJourney.getState().place) ? 'personal' : 'guided'
+    if (gate === 'personal') (await import('../themes/flow')).themesFlow.teardown()
     journeyFlow.teardown()
     useAtrium.getState().setReady(false)
     store.setWorld('atrium')
     audio.setScene('atrium')
     if (store.webgl) await waitFor(() => useAtrium.getState().ready, 8000)
     veil.waiting(false)
-    flow.returnFromJourney()
+    flow.returnFromJourney(gate)
     await veil.to(0, reduced ? 0.4 : 0.9)
   } finally {
     busy = false

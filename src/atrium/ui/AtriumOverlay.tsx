@@ -107,11 +107,12 @@ export default function AtriumOverlay({ onExit, onJourneySelected: onSelected }:
             standalone
             onExit={onExit}
             onChoose={(j) => {
-              if (j === 'guided') {
+              if (j === 'guided' || j === 'personal') {
+                // Gate I: the Chronos journey; Gate II: the four thematic worlds (as their text versions)
                 useAtrium.getState().setJourney(j)
                 window.dispatchEvent(new CustomEvent('museum2046:journey-selected', { detail: { journey: j } }))
                 onSelected?.(j)
-                void import('../../transition/SceneTransitionManager').then((m) => m.enterJourney())
+                void import('../../transition/SceneTransitionManager').then((m) => (j === 'guided' ? m.enterJourney() : m.enterThemes()))
                 return
               }
               useAtrium.getState().setJourney(j)

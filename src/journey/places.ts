@@ -1,5 +1,6 @@
 import type { EraId } from './content/types'
 import type { Place } from '../state/journey'
+import { THEME_PLACES_CFG } from '../themes/places'
 
 /**
  * Light, atmosphere and spawn settings of every place of the journey. The light
@@ -198,6 +199,7 @@ export const PLACES: Record<Place, PlaceCfg> = {
     bloom: 0.6,
     grain: 0.35,
   },
+  ...THEME_PLACES_CFG,
 }
 
 /** Yaw NOUR faces by default: toward the place's spawn point. */

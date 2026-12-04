@@ -83,9 +83,19 @@ export function JourneyCamera() {
       const pl = rt.player
       const active = !rt.inputBlocked && st.panel === 'none' && !rt.guiding
       const moved = stepWalker(pl, atriumInput, d, active, rt.guiding ? undefined : (p) => collideJourney(p))
-      const bob = gait.update(pl, rt.guiding ? 0 : moved, d, reduced, () => audio.step())
-      pos.set(pl.x, EYE_HEIGHT + rt.lift + bob, pl.z)
-      tmp.e.set(pl.pitch, pl.yaw, 0, 'YXZ')
+      const bob = gait.update(pl, rt.guiding || rt.rover ? 0 : moved, d, reduced, () => audio.step())
+      // Part 04: terrain height (the lunar landscape) and the rover's third-person view
+      const gy = rt.ground ? rt.ground(pl.x, pl.z) : 0
+      if (rt.rover) {
+        const back = 5.4
+        const cx = pl.x + Math.sin(pl.yaw) * back
+        const cz = pl.z + Math.cos(pl.yaw) * back
+        pos.set(cx, Math.max(gy, rt.ground ? rt.ground(cx, cz) : 0) + 2.7 + rt.lift, cz)
+        tmp.e.set(-0.2 + pl.pitch * 0.4, pl.yaw, 0, 'YXZ')
+      } else {
+        pos.set(pl.x, EYE_HEIGHT + rt.lift + bob + gy, pl.z)
+        tmp.e.set(pl.pitch, pl.yaw, 0, 'YXZ')
+      }
       tmp.q.setFromEuler(tmp.e)
       fov += rt.speed * (reduced ? 0 : 9)
     }
@@ -116,8 +126,9 @@ export function JourneyCamera() {
     // the interactable the visitor faces → prompt + subtle illumination
     let best: string | null = null
     if (mode === 'free' && !rt.guiding) {
-      const cx = camera.position.x
-      const cz = camera.position.z
+      // driving: the rover (not the camera behind it) reaches things
+      const cx = rt.rover ? rt.player.x : camera.position.x
+      const cz = rt.rover ? rt.player.z : camera.position.z
       const fl = Math.hypot(tmp.fwd.x, tmp.fwd.z) || 1
       const fx = tmp.fwd.x / fl
       const fz = tmp.fwd.z / fl

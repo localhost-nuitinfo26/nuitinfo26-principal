@@ -4,6 +4,7 @@
  * it): only type imports here, and explicit `.ts` extensions between content files.
  */
 import type { Lang } from '../../config/i18n'
+import type { WorldId } from '../../themes/types'
 
 export type L3<T = string> = Record<Lang, T>
 
@@ -66,10 +67,39 @@ export type ModelId =
   | 'energy2046'
   | 'space2046'
   | 'humanity2046'
+  // Part 04 — thematic worlds
+  | 'robotArm'
+  | 'aiWorkstation'
+  | 'gpuChip'
+  | 'visionCamera'
+  | 'serverRack'
+  | 'biometric'
+  | 'firewall'
+  | 'heart'
+  | 'brain'
+  | 'lungs'
+  | 'dnaModel'
+  | 'mriScanner'
+  | 'microscope'
+  | 'surgicalRobot'
+  | 'stethoscope'
+  | 'hubble'
+  | 'commSatellite'
+  | 'probe'
+  | 'spacesuit'
+  | 'lunarRover'
+  | 'spectrometer'
+  | 'solarPanel'
+  | 'windTurbine'
+  | 'batteryStorage'
+  | 'waterFilter'
+  | 'dripIrrigation'
+  | 'saharaGreenhouse'
 
 export interface Artifact {
   id: string
-  era: EraId
+  /** The era of the chronological journey, or the thematic world (Part 04) it belongs to. */
+  era: EraId | WorldId
   category: Category
   kind: Kind
   model: ModelId
