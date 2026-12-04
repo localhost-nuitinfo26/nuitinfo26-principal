@@ -49,7 +49,7 @@ export function GatePanel() {
           {t.gatePanel.notNow}
         </button>
       </div>
-      {gate !== 'guided' && <p className="at-small at-muted">{t.gatePanel.destinationNote}</p>}
+      {gate === 'free' && <p className="at-small at-muted">{t.gatePanel.destinationNote}</p>}
     </Dialog>
   )
 }

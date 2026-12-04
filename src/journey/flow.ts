@@ -14,6 +14,10 @@ import { ERA_IDS, type EraId, type Priority } from './content/types'
 import { preloadEra } from './eraLoaders'
 import { MARKERS, PLACES, THRESHOLD_Z } from './places'
 import { stationObjects } from './scenes/kit'
+import { isThemePlace } from '../themes/types'
+
+/** Part 04 extends the journey engine for its own places (registered by src/themes/flow.ts). */
+export const themeHooks: { interact?: (id: string) => boolean; narrate?: (p: Place) => void } = {}
 
 /**
  * The Chronos journey as explicit state transitions (useJourney.experience):
@@ -199,7 +203,7 @@ export const journeyFlow = {
       if (from !== 'corridor') {
         // out of the era, back into the corridor in front of its marker
         await veil.to(1, reduced() ? 0.3 : 0.45, PLACES[from].tint)
-        const m = MARKERS[from]
+        const m = isEra(from) ? MARKERS[from] : { z: 3.4, side: 1 as const }
         const dir = era && MARKERS[era.id].z < m.z ? -1 : 1
         placePlayer(m.side * 0.6, m.z, dest === 'corridor' ? yawToward(m.side * 0.6, m.z, 0, m.z + 4) : dir < 0 ? 0 : Math.PI)
         st.setReady(false)
@@ -313,6 +317,7 @@ export const journeyFlow = {
     if (exp !== 'ERA_EXPLORATION' && exp !== 'CORRIDOR' && exp !== 'JOURNEY_COMPLETED') return
     if (st.panel !== 'none') return
     audio.select()
+    if (isThemePlace(st.place) && themeHooks.interact?.(id)) return
     if (id === 'nour') return journeyFlow.openAsk()
     if (id === 'installation') return journeyFlow.openPanel('installation')
     if (id === 'experience' && isEra(st.place)) return journeyFlow.openExperience(ERAS[st.place].experience)
@@ -563,7 +568,8 @@ export const journeyFlow = {
   replayNarration() {
     const st = J()
     st.setPanel('none')
-    if (isEra(st.place)) journeyFlow.narrate(st.place)
+    if (isThemePlace(st.place)) themeHooks.narrate?.(st.place)
+    else if (isEra(st.place)) journeyFlow.narrate(st.place)
     else dialogue.play('corridor-welcome', () => T().corridorWelcome, { anims: ['greeting', 'pointing'], after: 'idle' })
     rt.inputBlocked = false
   },
@@ -631,7 +637,8 @@ export const journeyFlow = {
   continueThematic() {
     window.dispatchEvent(new CustomEvent('museum2046:thematic-worlds', { detail: { priorities: J().progress.priorities } }))
     thematicHandler?.()
-    J().setPanel('thematic')
+    J().setPanel('none')
+    void import('../themes/flow').then((m) => m.themesFlow.enterFromJourney())
   },
 
   teardown() {

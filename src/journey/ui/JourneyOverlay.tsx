@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import '../../styles/atrium.css'
 import '../../styles/journey.css'
 import { dialogue } from '../../atrium/dialogue'
@@ -17,6 +17,11 @@ import { journeyScripted } from '../scripted'
 import { ExperiencePanel } from './experiences'
 import { ArtifactPanel, ComparePanel, FinalPanel, InspectorBar, InstallationPanel, JourneyNav, JourneyPause, promptLabel, ResumeCard, ThematicPlaceholder, Timeline, useJT } from './panels'
 import { TextJourney } from './TextJourney'
+import { isThemePlace } from '../../themes/types'
+
+/** Part 04 (the Hall of Knowledge and the thematic worlds) has its own HTML layer, loaded with it. */
+const ThemeOverlay = lazy(() => import('../../themes/ui/ThemeOverlay'))
+const ThemeText = lazy(() => import('../../themes/ui/ThemeOverlay').then((m) => ({ default: m.ThemeText })))
 
 const J = () => useJourney.getState()
 const exploring = () => {
@@ -122,10 +127,23 @@ export default function JourneyOverlay({ onThematicWorlds: onThematic }: Journey
             <LanguageSelector />
           </nav>
         </header>
-        <TextJourney standalone onAtrium={backToAtrium} />
+        {isThemePlace(place) ? (
+          <Suspense fallback={null}>
+            <ThemeText standalone onAtrium={backToAtrium} />
+          </Suspense>
+        ) : (
+          <TextJourney standalone onAtrium={backToAtrium} />
+        )}
       </div>
     )
   }
+
+  if (isThemePlace(place))
+    return (
+      <Suspense fallback={null}>
+        <ThemeOverlay announce={announce} touch={touch} />
+      </Suspense>
+    )
 
   const era = isEra(place) ? ERAS[place] : null
   const spec = era?.kind === 'speculative'

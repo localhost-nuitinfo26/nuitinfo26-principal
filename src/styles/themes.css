@@ -1,0 +1,387 @@
+/* Part 04 — Hall of Knowledge and the thematic worlds (on top of atrium.css + journey.css) */
+
+.th-badges {
+  position: absolute;
+  top: calc(var(--edge) + 3.4rem);
+  inset-inline-end: var(--edge);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--era) 40%, transparent);
+  border-radius: 999px;
+  background: rgba(6, 9, 14, 0.55);
+  backdrop-filter: blur(8px);
+  font-size: 0.8rem;
+  color: var(--ivory);
+}
+.th-badges ul {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.th-badges li {
+  color: color-mix(in srgb, var(--c) 30%, #555);
+  font-size: 0.95rem;
+}
+.th-badges li.is-on {
+  color: var(--c);
+  text-shadow: 0 0 0.6rem var(--c);
+}
+
+.th-label {
+  max-width: calc(100% - 2 * var(--edge));
+  white-space: normal;
+  text-align: center;
+}
+
+.th-toast {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.8rem 1.4rem;
+  border: 1px solid var(--era);
+  border-radius: 1rem;
+  background: rgba(6, 9, 14, 0.78);
+  box-shadow: 0 0 2.4rem color-mix(in srgb, var(--era) 45%, transparent);
+  color: var(--ivory);
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+  animation: th-pop 0.6s ease-out;
+  pointer-events: none;
+}
+html[lang='ar'] .th-toast {
+  letter-spacing: 0;
+}
+@keyframes th-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.8rem) scale(0.96);
+  }
+}
+
+.th-mission {
+  position: absolute;
+  top: calc(var(--edge) + 6.2rem);
+  inset-inline-end: var(--edge);
+  width: min(19rem, calc(100% - 2 * var(--edge)));
+  padding: 0.8rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--era) 50%, transparent);
+  border-radius: 0.9rem;
+  background: rgba(6, 9, 14, 0.7);
+  backdrop-filter: blur(8px);
+  color: var(--ivory);
+}
+.th-mission p {
+  margin: 0 0 0.4rem;
+}
+.th-mission-count {
+  font-weight: 700;
+}
+.th-mission-dots {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.th-mission-dots li {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 1px solid #7fbfff;
+}
+.th-mission-dots li.is-on {
+  background: #7fbfff;
+  box-shadow: 0 0 0.6rem #7fbfff;
+}
+
+.th-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0.6rem 0;
+}
+.th-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  margin: 0.4rem 0 0.8rem;
+  padding-inline-start: 1.2rem;
+  font-size: 0.82rem;
+  color: var(--muted, #aab);
+}
+.th-steps li.is-done {
+  color: var(--era);
+}
+.th-steps li.is-done::marker {
+  content: '✓ ';
+}
+.th-msg {
+  min-height: 1.2em;
+  margin: 0.4rem 0;
+  font-size: 0.9rem;
+  color: var(--era);
+}
+.th-result {
+  margin: 0.6rem 0;
+  padding: 0.6rem 0.8rem;
+  border-inline-start: 3px solid var(--era);
+  border-radius: 0.4rem;
+  background: rgba(255, 255, 255, 0.05);
+}
+.th-result.ok {
+  border-color: #7cffb2;
+}
+.th-result.ko {
+  border-color: #ff8a7a;
+}
+.th-badge-note {
+  display: inline-block;
+  margin: 0 0 0.6rem;
+  padding: 0.2rem 0.6rem;
+  border: 1px dashed var(--era);
+  border-radius: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--ivory);
+}
+
+/* kNN plot */
+.th-knn-plot {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+}
+.th-knn-plot svg {
+  width: min(17rem, 100%);
+  height: auto;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.th-plot-bg {
+  fill: rgba(63, 208, 255, 0.05);
+  stroke: rgba(63, 208, 255, 0.4);
+}
+.th-plot-axis {
+  fill: #9fb0c0;
+  font-size: 10px;
+}
+.th-plot-link {
+  stroke: #ffffff;
+  stroke-opacity: 0.6;
+  stroke-dasharray: 3 3;
+}
+.th-pt-a {
+  fill: #3fd0ff;
+  stroke: #062030;
+}
+.th-pt-b {
+  fill: #ffb347;
+  stroke: #302006;
+}
+.th-pt-test {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.th-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+}
+.th-dot {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.th-dot.a {
+  background: #3fd0ff;
+}
+.th-dot.b {
+  background: #ffb347;
+}
+.th-k {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.th-bias {
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.th-oversight {
+  color: var(--era);
+}
+
+/* tabs, chips */
+.th-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.6rem 0;
+}
+.th-tab,
+.th-chip {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ivory);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.th-tab.is-on,
+.th-chip.is-on {
+  border-color: var(--era);
+  background: color-mix(in srgb, var(--era) 25%, transparent);
+}
+.th-chip.is-seen::after {
+  content: ' ◆';
+  color: var(--era);
+}
+.th-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.4rem 0;
+}
+.th-tab:focus-visible,
+.th-chip:focus-visible {
+  outline: 2px solid var(--era);
+  outline-offset: 2px;
+}
+
+/* digital trust */
+.th-account {
+  font-family: var(--font-mono, monospace);
+  font-size: 0.82rem;
+}
+.th-login {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.th-login label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+.th-login input {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 0.4rem;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--ivory);
+  font: inherit;
+}
+.th-finger.is-scan {
+  animation: th-scan 1.1s ease-in-out;
+}
+@keyframes th-scan {
+  50% {
+    box-shadow: 0 0 1.4rem #7cffb2;
+  }
+}
+.th-attack ul {
+  padding-inline-start: 1rem;
+  font-size: 0.85rem;
+}
+.th-attack li.ko {
+  color: #ffb0a5;
+}
+.th-attack li.ok {
+  color: #a5ffcb;
+}
+.th-lessons {
+  padding-inline-start: 1.1rem;
+}
+
+/* balance the planet */
+.th-lever {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.6rem 0;
+}
+.th-lever-name {
+  font-weight: 600;
+}
+.th-lever input,
+.th-k input {
+  accent-color: var(--era);
+}
+.th-lever-ends {
+  display: flex;
+  justify-content: space-between;
+}
+.th-trade {
+  margin: 0.6rem 0;
+}
+
+/* text version */
+.th-text h4 {
+  margin: 1rem 0 0.3rem;
+}
+.th-quote {
+  margin: 0.6rem 0;
+  padding-inline-start: 0.8rem;
+  border-inline-start: 2px solid var(--era);
+  font-style: italic;
+}
+.th-text-artifacts {
+  padding: 0;
+  list-style: none;
+}
+.th-text-artifacts summary {
+  cursor: pointer;
+  padding: 0.3rem 0;
+}
+.th-text-standalone {
+  position: relative;
+  max-width: 52rem;
+  margin: 5rem auto 2rem;
+  padding: 1.6rem clamp(1rem, 3vw, 2.4rem) 2rem;
+  color: var(--ivory);
+  /* a solid reading surface over the still image of the entrance */
+  background: rgba(6, 8, 13, 0.94);
+  border: 1px solid rgba(212, 180, 119, 0.25);
+  border-radius: 4px;
+  max-height: calc(100vh - 7rem);
+  max-height: calc(100dvh - 7rem);
+  overflow-y: auto;
+  pointer-events: auto;
+}
+@media (max-width: 760px) {
+  .th-text-standalone {
+    margin: 4.5rem 0.5rem 1rem;
+    max-height: calc(100dvh - 5.5rem);
+  }
+}
+
+@media (max-width: 760px) {
+  .th-badges {
+    top: calc(var(--edge) + 3.2rem);
+  }
+  .th-mission {
+    top: auto;
+    bottom: 9.5rem;
+  }
+  .th-knn-plot {
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .th-toast,
+  .th-finger.is-scan {
+    animation: none;
+  }
+}

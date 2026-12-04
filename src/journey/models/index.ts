@@ -4,6 +4,7 @@ import type { ModelId } from '../content/types'
 import { Builder, tube } from '../kit/builder'
 import type { Palette } from '../kit/palette'
 import { uiTex, type UiKind } from './screens'
+import { THEME_BUILDERS, THEME_DISPLAY_SCALE } from '../../themes/models'
 
 /**
  * Original procedural models of the journey's artifacts. Each returns a group
@@ -760,6 +761,7 @@ const BUILDERS: Record<ModelId, (P: Palette) => THREE.Group> = {
   energy2046,
   space2046,
   humanity2046,
+  ...THEME_BUILDERS,
 }
 
 /** How large to show a model on a plinth or comparison stage (small objects are enlarged). */
@@ -779,6 +781,7 @@ export const DISPLAY_SCALE: Partial<Record<ModelId, number>> = {
   energy2046: 1,
   space2046: 1,
   city2036: 1,
+  ...THEME_DISPLAY_SCALE,
 }
 
 export function buildModel(id: ModelId, P: Palette, opts: { screen?: THREE.Texture } = {}) {
