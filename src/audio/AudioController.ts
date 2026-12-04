@@ -1,3 +1,5 @@
+import { buildEraLayer, keyBeep, type EraLayer } from './eraSoundscapes'
+
 /**
  * Cinematic audio, synthesised live with the Web Audio API: every sound is original
  * and nothing is downloaded. Off by default; it only starts after the visitor turns
@@ -11,7 +13,10 @@ class AudioController {
   private energy = 0
   private outdoor: GainNode | null = null
   private indoor: { gain: GainNode; reverb: ConvolverNode; hum: GainNode; panner: PannerNode } | null = null
-  private scene: 'exterior' | 'atrium' = 'exterior'
+  private scene: 'exterior' | 'atrium' | 'journey' = 'exterior'
+  private journey: { gain: GainNode; reverb: ConvolverNode } | null = null
+  private eraLayer: EraLayer | null = null
+  private eraPlace: string | null = null
 
   get isEnabled() {
     return this.enabled
@@ -26,6 +31,7 @@ class AudioController {
     this.master.gain.cancelScheduledValues(t)
     this.master.gain.setValueAtTime(this.master.gain.value, t)
     this.master.gain.linearRampToValueAtTime(0.9, t + 1.8)
+    if (this.scene === 'journey' && this.eraPlace && !this.eraLayer) this.setEra(this.eraPlace)
   }
 
   disable() {
@@ -119,6 +125,65 @@ class AudioController {
     this.hum = { gain, osc }
     this.setEnergy(this.energy)
     this.buildIndoor(ctx, master)
+    this.buildJourney(ctx, master)
+  }
+
+  /** The Chronos journey bus: a medium room reverb shared by the era soundscapes. */
+  private buildJourney(ctx: AudioContext, master: GainNode) {
+    const gain = ctx.createGain()
+    gain.gain.value = this.scene === 'journey' ? 1 : 0
+    gain.connect(master)
+    const len = Math.floor(ctx.sampleRate * 1.8)
+    const ir = ctx.createBuffer(2, len, ctx.sampleRate)
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c)
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.6)
+    }
+    const reverb = ctx.createConvolver()
+    reverb.buffer = ir
+    const wet = ctx.createGain()
+    wet.gain.value = 0.4
+    reverb.connect(wet).connect(gain)
+    this.journey = { gain, reverb }
+  }
+
+  /** Cross-fade to the soundscape of a place of the journey (corridor or an era). */
+  setEra(place: string) {
+    this.eraPlace = place
+    if (!this.ctx || !this.journey || !this.enabled) return
+    if (this.eraLayer && this.eraLayerPlace === place) return
+    this.eraLayer?.stop()
+    this.eraLayer = buildEraLayer(this.ctx, this.journey.gain, this.journey.reverb, place)
+    this.eraLayerPlace = place
+  }
+  private eraLayerPlace: string | null = null
+
+  /** Time travel: a soft rising sweep and a resolving chord (no harsh transients). */
+  travel() {
+    if (!this.ctx || !this.master || !this.enabled) return
+    const ctx = this.ctx
+    const t = ctx.currentTime
+    const src = ctx.createBufferSource()
+    src.buffer = this.noiseBuffer(ctx, 3)
+    const bp = ctx.createBiquadFilter()
+    bp.type = 'bandpass'
+    bp.Q.value = 1.1
+    bp.frequency.setValueAtTime(250, t)
+    bp.frequency.exponentialRampToValueAtTime(2200, t + 2.2)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.08, t + 1.4)
+    g.gain.linearRampToValueAtTime(0, t + 2.8)
+    src.connect(bp).connect(g).connect(this.master)
+    src.start(t)
+    src.stop(t + 3)
+    ;[392, 587.3, 784].forEach((f, i) => this.chime(f, 2.6, 0.016, 2 + i * 0.12))
+  }
+
+  /** A key press on the simulated 2006 keypad. */
+  key() {
+    if (!this.ctx || !this.master || !this.enabled) return
+    keyBeep(this.ctx, this.master)
   }
 
   /** The atrium: a large-hall reverb, a soft pad, and the Core's hum placed in 3D (HRTF). */
@@ -192,12 +257,18 @@ class AudioController {
   }
 
   /** Cross-fade between the exterior and atrium soundscapes. */
-  setScene(scene: 'exterior' | 'atrium') {
+  setScene(scene: 'exterior' | 'atrium' | 'journey') {
     this.scene = scene
+    if (scene !== 'journey') {
+      this.eraLayer?.stop()
+      this.eraLayer = null
+      this.eraLayerPlace = null
+    }
     if (!this.ctx) return
     const t = this.ctx.currentTime
     this.outdoor?.gain.setTargetAtTime(scene === 'exterior' ? 1 : 0, t, 0.8)
     this.indoor?.gain.gain.setTargetAtTime(scene === 'atrium' ? 1 : 0, t, 0.8)
+    this.journey?.gain.gain.setTargetAtTime(scene === 'journey' ? 1 : 0, t, 0.8)
   }
 
   /** Camera position and facing, for the spatialised Core hum. */
@@ -232,6 +303,7 @@ class AudioController {
     o.connect(g)
     g.connect(this.master)
     if (this.indoor && this.scene === 'atrium') g.connect(this.indoor.reverb)
+    if (this.journey && this.scene === 'journey') g.connect(this.journey.reverb)
     o.start(t)
     o.stop(t + dur + 0.05)
   }
@@ -254,7 +326,7 @@ class AudioController {
 
   /** A soft footstep on polished stone. */
   step() {
-    if (!this.ctx || !this.master || !this.enabled || this.scene !== 'atrium') return
+    if (!this.ctx || !this.master || !this.enabled || this.scene === 'exterior') return
     const ctx = this.ctx
     const t = ctx.currentTime
     const src = ctx.createBufferSource()
@@ -272,7 +344,8 @@ class AudioController {
     g.gain.value = 0.05
     src.connect(bp).connect(g)
     g.connect(this.master)
-    if (this.indoor) g.connect(this.indoor.reverb)
+    if (this.scene === 'atrium' && this.indoor) g.connect(this.indoor.reverb)
+    if (this.scene === 'journey' && this.journey) g.connect(this.journey.reverb)
     src.start(t)
   }
   private stepBuf: AudioBuffer | null = null

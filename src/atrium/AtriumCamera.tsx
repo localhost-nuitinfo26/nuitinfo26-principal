@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { stepWalker } from '../controls/firstPerson'
 import { audio } from '../audio/AudioController'
 import type { Journey } from '../config/atriumI18n'
 import { atriumInput, atriumRuntime, useAtrium, type CamMode, type InteractableId } from '../state/atrium'
@@ -184,7 +185,10 @@ export function AtriumCamera({ shortArrival }: { shortArrival: boolean }) {
       tmp.fromQ.copy(camera.quaternion)
       blend.current = { mode, t: 0, dur: reduced ? 0.35 : mode === 'free' ? 0.6 : 1.3 }
       // hand-over to the visitor starts exactly where the camera is
-      if (mode === 'free') playerFromCamera(camera)
+      if (mode === 'free') {
+        if (rt.placed) rt.placed = false
+        else playerFromCamera(camera)
+      }
     }
 
     let fov = portrait ? 66 : 54
@@ -215,40 +219,7 @@ export function AtriumCamera({ shortArrival }: { shortArrival: boolean }) {
     } else {
       // first-person
       const pl = rt.player
-      const inp = atriumInput
-      if (!rt.inputBlocked && useAtrium.getState().panel === 'none') {
-        const k = inp.keys
-        let f = (k.has('fwd') ? 1 : 0) - (k.has('back') ? 1 : 0) - inp.joyY
-        let s = (k.has('right') ? 1 : 0) - (k.has('left') ? 1 : 0) + inp.joyX
-        const len = Math.hypot(f, s)
-        if (len > 1) {
-          f /= len
-          s /= len
-        }
-        const turn = (k.has('turnL') ? 1 : 0) - (k.has('turnR') ? 1 : 0)
-        pl.yaw += turn * 1.9 * d
-        pl.yaw -= inp.lookDX * 0.0023
-        pl.pitch = THREE.MathUtils.clamp(pl.pitch - inp.lookDY * 0.0023, -1.1, 1.1)
-        const speed = k.has('run') ? 4.4 : 2.6
-        const sin = Math.sin(pl.yaw)
-        const cos = Math.cos(pl.yaw)
-        const tvx = (-sin * f + cos * s) * speed
-        const tvz = (-cos * f - sin * s) * speed
-        const a = 1 - Math.exp(-d * 9)
-        pl.vx += (tvx - pl.vx) * a
-        pl.vz += (tvz - pl.vz) * a
-      } else {
-        pl.vx *= Math.exp(-d * 12)
-        pl.vz *= Math.exp(-d * 12)
-      }
-      inp.lookDX = 0
-      inp.lookDY = 0
-      const ox = pl.x
-      const oz = pl.z
-      pl.x += pl.vx * d
-      pl.z += pl.vz * d
-      if (!rt.guiding) collide(pl)
-      const moved = Math.hypot(pl.x - ox, pl.z - oz)
+      const moved = stepWalker(pl, atriumInput, d, !rt.inputBlocked && useAtrium.getState().panel === 'none', rt.guiding ? undefined : collide)
       steps.current.dist += moved
       if (steps.current.dist > 0.72) {
         steps.current.dist = 0

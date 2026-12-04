@@ -9,6 +9,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { MUSEUM_FACTS } from '../src/config/knowledge.ts'
+import { artifactById, ERAS, isEra } from '../src/journey/content/index.ts'
 
 const MODEL = 'claude-opus-5-5'
 const LANG_NAMES = { en: 'English', fr: 'French', ar: 'Arabic (Modern Standard)' } as const
@@ -24,6 +25,7 @@ How you answer:
 - Use the museum knowledge below. Real, documented events end in 2026, which is the real present. Anything from 2027 to 2046 is the museum's imagined future: when you mention it, say clearly that it is imagined, never present it as fact. If you are unsure whether something real happened, say so rather than guessing.
 - If asked about something unrelated to the museum, humanity's progress, science, culture or how to use the experience, answer briefly and kindly steer back to the museum.
 - Never claim abilities you do not have here: you cannot see the visitor, remember past visits, or open galleries that are not built yet.
+- During the Chronos journey you receive curated content about the station and exhibit the visitor is at. Ground your answer in it. Do not invent facts, figures or sources; if the curated content does not cover the question and you are not certain, say so. For the imagined stations (2036, 2046) always make clear that what you describe is an imagined scenario.
 
 Museum knowledge:
 ${MUSEUM_FACTS}`
@@ -109,9 +111,12 @@ export async function handleNour(req: IncomingMessage, res: ServerResponse) {
     typeof ctx.nearby === 'string' ? `Nearest exhibit: ${ctx.nearby.slice(0, 60)}.` : '',
     typeof ctx.journey === 'string' ? `Journey chosen: ${ctx.journey.slice(0, 30)}.` : '',
     ctx.simplified === true ? 'The visitor asked for simplified explanations: short sentences, everyday words.' : '',
+    ctx.speculative === true ? 'The visitor is in an imagined future station: say clearly that it is imagined.' : '',
   ]
     .filter(Boolean)
     .join(' ')
+
+  const grounding = journeyGrounding(ctx)
 
   let anthropic: Anthropic
   try {
@@ -129,7 +134,18 @@ export async function handleNour(req: IncomingMessage, res: ServerResponse) {
       fallbacks: 'default',
       output_config: { effort: 'low' },
       system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-      messages: [...history, { role: 'user', content: `${question}\n\n(${contextLine})` }],
+      messages: [
+        ...history,
+        {
+          role: 'user',
+          content: grounding
+            ? [
+                { type: 'text', text: grounding },
+                { type: 'text', text: `${question}\n\n(${contextLine})` },
+              ]
+            : `${question}\n\n(${contextLine})`,
+        },
+      ],
     })
     if (response.stop_reason === 'refusal') return send(res, 200, { answer: null, declined: true, source: 'ai' })
     const text = response.content
@@ -145,4 +161,44 @@ export async function handleNour(req: IncomingMessage, res: ServerResponse) {
     // Missing credentials surface as a plain Error from the client constructor/request.
     return send(res, 503, { error: 'not_configured' })
   }
+}
+
+/**
+ * Curated museum content for the visitor's current Chronos station and exhibit
+ * (Part 03), looked up by id on the server: the browser only sends ids.
+ */
+function journeyGrounding(ctx: Record<string, unknown>) {
+  const era = isEra(ctx.era) ? ERAS[ctx.era] : null
+  const art = typeof ctx.artifact === 'string' ? artifactById(ctx.artifact.slice(0, 40)) : undefined
+  if (!era && !art) return ''
+  const out = ['Curated museum content (Chronos journey). Use it to answer; it is the museum’s own text.']
+  if (era) {
+    const t = era.text.en
+    const titles = era.artifacts.map((id) => artifactById(id)?.text.en.title).filter(Boolean)
+    out.push(
+      `Current station: ${era.year} — ${t.title}. Status: ${era.kind === 'speculative' ? 'IMAGINED FUTURE SCENARIO (not a prediction; never present it as fact)' : 'documented history'}.`,
+      `Summary: ${t.summary}`,
+      `Central installation — ${t.installation.title}: ${t.installation.body}`,
+      `Exhibits at this station: ${titles.join('; ')}.`,
+    )
+  }
+  if (art) {
+    const a = art.text.en
+    out.push(
+      `The visitor is looking at: ${a.title} (${a.period}; ${art.kind === 'speculative' ? 'imagined future concept' : 'documented history'}).`,
+      `${art.kind === 'speculative' ? 'The idea' : 'Context'}: ${a.context}`,
+      `${art.kind === 'speculative' ? 'Why it could matter' : 'Why it matters'}: ${a.why}`,
+      `${art.kind === 'speculative' ? 'Questions and risks' : 'Human impact'}: ${a.impact}`,
+      `${art.kind === 'speculative' ? 'Inspired by' : 'Sources'}: ${art.sources.map((s) => s.label).join('; ')}.`,
+    )
+  }
+  if (Array.isArray(ctx.discovered)) {
+    const seen = ctx.discovered
+      .filter((id): id is string => typeof id === 'string')
+      .slice(0, 30)
+      .map((id) => artifactById(id)?.text.en.title)
+      .filter(Boolean)
+    if (seen.length) out.push(`Exhibits the visitor has already discovered: ${seen.join('; ')}.`)
+  }
+  return out.join('\n')
 }

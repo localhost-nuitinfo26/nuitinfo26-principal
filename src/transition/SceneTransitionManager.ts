@@ -1,6 +1,7 @@
 import gsap from 'gsap'
 import { audio } from '../audio/AudioController'
 import { useAtrium } from '../state/atrium'
+import { useJourney } from '../state/journey'
 import { director } from '../state/director'
 import { useStore } from '../state/store'
 import { returnToEntrance } from '../intro/IntroSequence'
@@ -24,7 +25,15 @@ export function preloadAtrium() {
   return atriumChunk
 }
 
+let journeyChunk: Promise<unknown> | null = null
+/** Load the Chronos journey code (corridor + overlay) ahead of time: called when the visitor faces the first gate. */
+export function preloadJourney() {
+  if (!journeyChunk) journeyChunk = Promise.all([import('../journey/JourneyWorld'), import('../journey/ui/JourneyOverlay'), import('../journey/flow')]).catch(() => (journeyChunk = null))
+  return journeyChunk
+}
+
 const PORTAL_TINT = '#9fefff'
+const GUIDED_TINT = '#ffc978'
 let busy = false
 
 function waitFor(cond: () => boolean, timeoutMs: number) {
@@ -96,4 +105,58 @@ export async function exitToEntrance(onDone?: () => void) {
   window.setTimeout(() => veil.plain(), 1400)
   busy = false
   onDone?.()
+}
+
+/**
+ * From the Grand Atrium's first gate into the Chronos journey (Part 03). Called
+ * once the gate's veil covers the screen: the atrium is unmounted, the Time
+ * Corridor mounted and compiled behind the veil, then the journey flow starts.
+ * Without WebGL the journey opens as its accessible text version.
+ */
+export async function enterJourney() {
+  if (busy) return
+  busy = true
+  try {
+    const store = useStore.getState()
+    performance.mark('m2046:journey-enter')
+    veil.waiting(true)
+    const chunk = preloadJourney()
+    const [{ flow }, { journeyFlow }] = await Promise.all([import('../atrium/flow'), import('../journey/flow'), chunk])
+    flow.teardown()
+    const js = useJourney.getState()
+    js.setReady(false)
+    js.setPlace('corridor')
+    store.setWorld('journey')
+    audio.setScene('journey')
+    if (store.webgl) await waitFor(() => useJourney.getState().ready, 10000)
+    performance.mark('m2046:journey-ready')
+    veil.waiting(false)
+    if (store.webgl) journeyFlow.start()
+    else void veil.to(0, 0.4)
+  } finally {
+    busy = false
+  }
+}
+
+/** From the journey back to the Grand Atrium, in front of the first gate. */
+export async function exitJourneyToAtrium() {
+  if (busy) return
+  busy = true
+  try {
+    const store = useStore.getState()
+    const reduced = director.reduced
+    await veil.to(1, reduced ? 0.3 : 0.6, GUIDED_TINT)
+    veil.waiting(true)
+    const [{ journeyFlow }, { flow }] = await Promise.all([import('../journey/flow'), import('../atrium/flow'), preloadAtrium()])
+    journeyFlow.teardown()
+    useAtrium.getState().setReady(false)
+    store.setWorld('atrium')
+    audio.setScene('atrium')
+    if (store.webgl) await waitFor(() => useAtrium.getState().ready, 8000)
+    veil.waiting(false)
+    flow.returnFromJourney()
+    await veil.to(0, reduced ? 0.4 : 0.9)
+  } finally {
+    busy = false
+  }
 }

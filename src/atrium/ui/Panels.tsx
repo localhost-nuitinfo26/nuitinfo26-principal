@@ -49,13 +49,24 @@ export function GatePanel() {
           {t.gatePanel.notNow}
         </button>
       </div>
-      <p className="at-small at-muted">{t.gatePanel.destinationNote}</p>
+      {gate !== 'guided' && <p className="at-small at-muted">{t.gatePanel.destinationNote}</p>}
     </Dialog>
   )
 }
 
 /* ------------------------------------------------------------------ */
-export function AskPanel() {
+export interface AskPanelProps {
+  /** Close handler (the atrium's by default). */
+  onClose?: () => void
+  /** Extra context sent with each question (location, exhibit, era…). */
+  context?: Record<string, unknown>
+  /** Scripted fallback for this place (used, and labelled, when the AI is unavailable). */
+  scripted?: (question: string, lang: Lang) => string
+  /** Suggested questions (the atrium's by default). */
+  suggestions?: string[]
+}
+
+export function AskPanel({ onClose = flow.closePanel, context, scripted, suggestions }: AskPanelProps = {}) {
   const t = useAT()
   const lang = useStore((s) => s.lang)
   const simplified = useStore((s) => s.prefs.mode === 'simple')
@@ -85,7 +96,7 @@ export function AskPanel() {
     st.setAsking(true)
     st.setNour('thinking')
     const nearby = st.prompt
-    const res = await askNour(text, lang, history, { nearby, journey, simplified })
+    const res = await askNour(text, lang, history, { nearby, journey, simplified, ...context }, scripted)
     const s2 = useAtrium.getState()
     s2.setAsking(false)
     s2.pushAsk({ role: 'assistant', text: res.answer, source: res.source })
@@ -99,7 +110,7 @@ export function AskPanel() {
   }
 
   return (
-    <Dialog className="at-side at-ask" kicker={t.nourRole} title={t.ask.title} onClose={flow.closePanel} closeLabel={t.controls.close} initialFocus="input">
+    <Dialog className="at-side at-ask" kicker={t.nourRole} title={t.ask.title} onClose={onClose} closeLabel={t.controls.close} initialFocus="input">
       <ol className="at-chat" aria-live="polite" aria-busy={asking}>
         {log.map((m, i) => (
           <li key={i} className={`at-msg ${m.role}`}>
@@ -130,7 +141,7 @@ export function AskPanel() {
         </p>
       )}
       <ul className="at-chips" aria-label={t.ask.title}>
-        {t.ask.suggestions.map((s) => (
+        {(suggestions ?? t.ask.suggestions).map((s) => (
           <li key={s}>
             <button type="button" className="at-chip" disabled={asking} onClick={() => void ask(s)}>
               {s}
@@ -145,7 +156,7 @@ export function AskPanel() {
 /* ------------------------------------------------------------------ */
 const MODES: InteractionMode[] = ['text-voice', 'text', 'audio', 'simple']
 
-export function PersonalizePanel() {
+export function PersonalizePanel({ onClose = flow.closePanel }: { onClose?: () => void } = {}) {
   const t = useAT()
   const lang = useStore((s) => s.lang)
   const setLang = useStore((s) => s.setLang)
@@ -163,7 +174,7 @@ export function PersonalizePanel() {
   const wantsVoice = prefs.mode !== 'text'
 
   return (
-    <Dialog className="at-center at-personalize" kicker={t.nourName} title={P.title} onClose={flow.closePanel} closeLabel={t.controls.close}>
+    <Dialog className="at-center at-personalize" kicker={t.nourName} title={P.title} onClose={onClose} closeLabel={t.controls.close}>
       <p className="at-lead">{t.personalizeAsk}</p>
       <fieldset className="at-field">
         <legend>{P.language}</legend>
@@ -216,7 +227,7 @@ export function PersonalizePanel() {
       </fieldset>
       <p className="at-small at-muted">{P.privacy}</p>
       <div className="at-actions">
-        <button type="button" className="at-btn primary" onClick={flow.closePanel}>
+        <button type="button" className="at-btn primary" onClick={onClose}>
           {first ? P.begin : t.controls.close}
         </button>
         <button
@@ -226,7 +237,7 @@ export function PersonalizePanel() {
             setPrefs({ ...DEFAULT_PREFS })
             setReduced(matchMedia('(prefers-reduced-motion: reduce)').matches)
             setContrast(false)
-            if (first) flow.closePanel()
+            if (first) onClose()
           }}
         >
           {P.defaults}

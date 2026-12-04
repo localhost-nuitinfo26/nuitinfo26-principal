@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import '../../styles/atrium.css'
 import type { Journey } from '../../config/atriumI18n'
-import { atriumInput, useAtrium } from '../../state/atrium'
+import { useAtrium } from '../../state/atrium'
 import { useStore } from '../../state/store'
 import { LanguageSelector, SoundToggle } from '../../ui/AccessibilityControls'
 import { AccessibilityIcon, ChatIcon, CompassIcon, PauseIcon, SkipIcon } from '../../ui/Icons'
@@ -9,6 +9,7 @@ import { Emblem } from '../../ui/Emblem'
 import { dialogue } from '../dialogue'
 import { flow, onJourneySelected, setAnnouncer } from '../flow'
 import { DialoguePanel } from './DialoguePanel'
+import { Joystick } from './Joystick'
 import { AskPanel, CorePanel, GatePanel, JourneyPlaceholder, NavList, PauseMenu, PersonalizePanel, TextVersion, promptLabel } from './Panels'
 import { useAT } from './useAT'
 import { useAtriumInput } from './useAtriumInput'
@@ -18,51 +19,6 @@ export interface AtriumOverlayProps {
   onExit: () => void
   /** Navigation callback for the next chapters of the museum. */
   onJourneySelected?: (journey: Journey) => void
-}
-
-/** Virtual joystick (bottom-left) for touch screens. Looking is a drag on the view. */
-function Joystick() {
-  const base = useRef<HTMLDivElement>(null)
-  const [knob, setKnob] = useState({ x: 0, y: 0 })
-  const active = useRef<number | null>(null)
-  const R = 46
-  const update = (e: React.PointerEvent) => {
-    const b = base.current!.getBoundingClientRect()
-    let x = e.clientX - (b.left + b.width / 2)
-    let y = e.clientY - (b.top + b.height / 2)
-    const l = Math.hypot(x, y)
-    if (l > R) {
-      x *= R / l
-      y *= R / l
-    }
-    setKnob({ x, y })
-    atriumInput.joyX = x / R
-    atriumInput.joyY = y / R
-  }
-  const end = () => {
-    active.current = null
-    setKnob({ x: 0, y: 0 })
-    atriumInput.joyX = 0
-    atriumInput.joyY = 0
-  }
-  useEffect(() => end, [])
-  return (
-    <div
-      ref={base}
-      className="at-joystick"
-      aria-hidden="true"
-      onPointerDown={(e) => {
-        active.current = e.pointerId
-        e.currentTarget.setPointerCapture(e.pointerId)
-        update(e)
-      }}
-      onPointerMove={(e) => active.current === e.pointerId && update(e)}
-      onPointerUp={end}
-      onPointerCancel={end}
-    >
-      <span className="at-joy-knob" style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
-    </div>
-  )
 }
 
 /**
@@ -151,6 +107,13 @@ export default function AtriumOverlay({ onExit, onJourneySelected: onSelected }:
             standalone
             onExit={onExit}
             onChoose={(j) => {
+              if (j === 'guided') {
+                useAtrium.getState().setJourney(j)
+                window.dispatchEvent(new CustomEvent('museum2046:journey-selected', { detail: { journey: j } }))
+                onSelected?.(j)
+                void import('../../transition/SceneTransitionManager').then((m) => m.enterJourney())
+                return
+              }
               useAtrium.getState().setJourney(j)
               window.dispatchEvent(new CustomEvent('museum2046:journey-selected', { detail: { journey: j } }))
               onSelected?.(j)

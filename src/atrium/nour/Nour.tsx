@@ -32,8 +32,10 @@ function toward(o: THREE.Object3D, e: E3, k: number) {
 }
 
 interface Props {
-  M: AtriumMaterials
+  M: Pick<AtriumMaterials, 'obsidian'>
   onSelect: () => void
+  /** Where the platform stands and which way NOUR faces by default (the atrium spot if omitted). */
+  at?: { x: number; z: number; yaw: number }
 }
 
 /**
@@ -41,7 +43,10 @@ interface Props {
  * resolves from the floor up. Animation states come from the atrium store; the
  * continuous values (materialisation, speech energy) from atriumRuntime.
  */
-export function Nour({ M, onSelect }: Props) {
+export function Nour({ M, onSelect, at }: Props) {
+  const px = at?.x ?? N.x
+  const pz = at?.z ?? N.z
+  const baseYaw = at?.yaw ?? BASE_YAW
   const nourState = useAtrium((s) => s.nour)
   const pointTarget = useAtrium((s) => s.pointTarget)
   const stateRef = useRef(nourState)
@@ -86,7 +91,7 @@ export function Nour({ M, onSelect }: Props) {
     const { tex, aspect } = textTexture('NOUR', { size: 120, spacing: 0.5, padding: 0.3 })
     const textH = 0.13
     const arc = (textH * aspect) / N.platformR
-    const textGeo = new THREE.CylinderGeometry(N.platformR + 0.004, N.platformR + 0.004, textH, 32, 1, true, BASE_YAW - arc / 2, arc)
+    const textGeo = new THREE.CylinderGeometry(N.platformR + 0.004, N.platformR + 0.004, textH, 32, 1, true, baseYaw - arc / 2, arc)
     textGeo.translate(0, PH * 0.42, 0)
     const textMat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(PALETTE.gold).multiplyScalar(1.8), transparent: true, toneMapped: false, depthWrite: false })
     // projection column
@@ -148,7 +153,7 @@ export function Nour({ M, onSelect }: Props) {
     geos.push(disc, edgeGeo, textGeo, beamGeo, motesGeo)
     mats.push(ringMat, goldRingMat, textMat, beamMat, motesMat)
     return { disc, rings, ringMat, goldRingMat, edgeGeo, textGeo, textMat, tex, beamGeo, beamMat, motesGeo, motesMat, geos, mats }
-  }, [])
+  }, [baseYaw])
 
   useEffect(
     () => () => {
@@ -200,12 +205,12 @@ export function Nour({ M, onSelect }: Props) {
 
     // body turns toward the visitor (bounded), head follows further (bounded)
     const cam = state.camera.position
-    const toCam = Math.atan2(cam.x - N.x, cam.z - N.z)
-    let rel = toCam - BASE_YAW
+    const toCam = Math.atan2(cam.x - px, cam.z - pz)
+    let rel = toCam - baseYaw
     rel = Math.atan2(Math.sin(rel), Math.cos(rel))
     const bodyRel = THREE.MathUtils.clamp(rel, -0.85, 0.85)
     yaw.current += (bodyRel - yaw.current) * (1 - Math.exp(-d * 1.6))
-    rig.root.rotation.y = BASE_YAW + yaw.current
+    rig.root.rotation.y = baseYaw + yaw.current
 
     // breathing and weight shift
     const breath = Math.sin(t * 1.55)
@@ -290,7 +295,7 @@ export function Nour({ M, onSelect }: Props) {
   }
 
   return (
-    <group position={[N.x, 0, N.z]}>
+    <group position={[px, 0, pz]}>
       <mesh
         geometry={plat.disc}
         material={M.obsidian}

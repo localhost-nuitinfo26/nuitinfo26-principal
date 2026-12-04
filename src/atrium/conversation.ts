@@ -17,8 +17,14 @@ export interface NourAnswer {
 
 let aiUnavailableUntil = 0
 
-export async function askNour(question: string, lang: Lang, history: AskEntry[], context: { nearby: string | null; journey: string | null; simplified: boolean }): Promise<NourAnswer> {
-  const scripted = (fallback: NourAnswer['fallback']): NourAnswer => ({ answer: scriptedAnswer(question, lang), source: 'scripted', fallback })
+export async function askNour(
+  question: string,
+  lang: Lang,
+  history: AskEntry[],
+  context: { nearby: string | null; journey: string | null; simplified: boolean } & Record<string, unknown>,
+  fallbackText: (question: string, lang: Lang) => string = scriptedAnswer,
+): Promise<NourAnswer> {
+  const scripted = (fallback: NourAnswer['fallback']): NourAnswer => ({ answer: fallbackText(question, lang), source: 'scripted', fallback })
   if (Date.now() < aiUnavailableUntil) return scripted('not_configured')
   try {
     const ctrl = new AbortController()

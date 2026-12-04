@@ -159,6 +159,8 @@ export const atriumRuntime = {
   journeyMove: 0,
   /** Guided navigation in progress. */
   guiding: false,
+  /** The player was placed explicitly (returning from the journey): do not take the camera's pose on hand-over. */
+  placed: false,
   /** Proximity 0 → 1 per gate (for lighting). */
   gateNear: { guided: 0, personal: 0, free: 0 } as Record<Journey, number>,
   coreNear: 0,

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import { QUALITY } from '../config/quality'
 import { useStore } from '../state/store'
@@ -27,9 +27,22 @@ export function PerformanceManager() {
   const setDpr = useStore((s) => s.setDpr)
   const acc = useRef({ frames: 0, time: 0 })
 
+  const gl = useThree((s) => s.gl)
   useEffect(() => {
     window.__m2046 = perfStats
-  }, [])
+    // count every pass of a frame (scene + post-processing), reset once per frame below
+    gl.info.autoReset = false
+    return () => {
+      gl.info.autoReset = true
+    }
+  }, [gl])
+  const frame = useRef({ calls: 0, triangles: 0 })
+  // runs first in each frame: the totals now held are those of the previous, complete frame
+  useFrame((state) => {
+    frame.current.calls = state.gl.info.render.calls
+    frame.current.triangles = state.gl.info.render.triangles
+    state.gl.info.reset()
+  }, -1000)
   perfStats.tier = tier
   perfStats.dpr = dpr
 
@@ -41,8 +54,8 @@ export function PerformanceManager() {
       perfStats.frameMs = +((acc.current.time / acc.current.frames) * 1000).toFixed(1)
       perfStats.samples.push(perfStats.fps)
       perfStats.programs = state.gl.info.programs?.length ?? 0
-      perfStats.calls = state.gl.info.render.calls
-      perfStats.triangles = state.gl.info.render.triangles
+      perfStats.calls = frame.current.calls
+      perfStats.triangles = frame.current.triangles
       if (perfStats.samples.length > 60) perfStats.samples.shift()
       acc.current.frames = 0
       acc.current.time = 0

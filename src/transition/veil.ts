@@ -28,6 +28,13 @@ export const veil = {
   waiting(on: boolean) {
     el?.classList.toggle('is-waiting', on)
   },
+  /** Replace the veil's caption (null restores the default "crossing" text). */
+  note(text: string | null) {
+    const n = el?.querySelector<HTMLElement>('.veil-note')
+    if (!n) return
+    if (n.dataset.default === undefined) n.dataset.default = n.textContent ?? ''
+    n.textContent = text ?? n.dataset.default
+  },
   plain() {
     el?.classList.remove('is-radiant')
   },

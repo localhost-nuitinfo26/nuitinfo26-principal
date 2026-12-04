@@ -13,6 +13,7 @@ import { veil as veilCtl } from '../transition/veil'
 import { playIntro } from './IntroSequence'
 
 const AtriumOverlay = lazy(() => import('../atrium/ui/AtriumOverlay'))
+const JourneyOverlay = lazy(() => import('../journey/ui/JourneyOverlay'))
 
 let scenePromise: Promise<typeof import('../scene/MuseumScene')> | null = null
 function loadScene() {
@@ -54,13 +55,18 @@ export interface IntroPageProps {
   onEntranceComplete?: () => void
   /** Called when the visitor confirms a journey at one of the three gates (next chapters). */
   onJourneySelected?: (journey: Journey) => void
+  /**
+   * Called when the visitor chooses "Continue to the Thematic Worlds" at the end
+   * of the Chronos journey. PLACEHOLDER: the Thematic Worlds are a later chapter.
+   */
+  onThematicWorlds?: () => void
 }
 
 /**
  * MUSEUM 2046 — the entrance. Orchestrates loading, the 3D scene, the overlay and
  * the entrance transition.
  */
-export function IntroPage({ onEntranceComplete, onJourneySelected }: IntroPageProps) {
+export function IntroPage({ onEntranceComplete, onJourneySelected, onThematicWorlds }: IntroPageProps) {
   const t = useT()
   const phase = useStore((s) => s.phase)
   const world = useStore((s) => s.world)
@@ -167,6 +173,11 @@ export function IntroPage({ onEntranceComplete, onJourneySelected }: IntroPagePr
       {world === 'atrium' && (
         <Suspense fallback={null}>
           <AtriumOverlay onExit={back} onJourneySelected={onJourneySelected} />
+        </Suspense>
+      )}
+      {world === 'journey' && (
+        <Suspense fallback={null}>
+          <JourneyOverlay onThematicWorlds={onThematicWorlds} />
         </Suspense>
       )}
       <div ref={veil} className="veil" aria-hidden="true">

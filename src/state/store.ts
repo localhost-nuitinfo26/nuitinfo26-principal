@@ -13,7 +13,7 @@ import { director } from './director'
 export type Phase = 'loading' | 'intro' | 'ready' | 'entering' | 'entered'
 
 /** Which 3D world the shared canvas is showing. */
-export type World = 'exterior' | 'atrium'
+export type World = 'exterior' | 'atrium' | 'journey'
 
 export type InteractionMode = 'text-voice' | 'text' | 'audio' | 'simple'
 

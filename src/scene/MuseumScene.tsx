@@ -3,6 +3,8 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { QUALITY } from '../config/quality'
 import { PALETTE } from '../config/theme'
 import { useStore } from '../state/store'
+import { useJourney } from '../state/journey'
+import { PLACES } from '../journey/places'
 import { PerformanceManager } from '../perf/PerformanceManager'
 import { AtmosphericParticles } from './AtmosphericParticles'
 import { CinematicCamera } from './CinematicCamera'
@@ -18,6 +20,7 @@ import { TransitionTunnel } from './TransitionTunnel'
 import { disposeTextures } from './textures'
 
 const AtriumWorld = lazy(() => import('../atrium/AtriumWorld'))
+const JourneyWorld = lazy(() => import('../journey/JourneyWorld'))
 
 /** Compiles every shader up front, then reports the GPU as ready after two real frames. */
 function GpuReady() {
@@ -81,18 +84,17 @@ function ExteriorWorld() {
 function Worlds() {
   const tier = useStore((s) => s.tier)
   const world = useStore((s) => s.world)
+  const place = useJourney((s) => s.place)
   const q = QUALITY[tier]
   return (
     <>
       {world === 'exterior' ? (
         <ExteriorWorld />
       ) : (
-        <Suspense fallback={null}>
-          <AtriumWorld />
-        </Suspense>
+        <Suspense fallback={null}>{world === 'atrium' ? <AtriumWorld /> : <JourneyWorld />}</Suspense>
       )}
       <TransitionTunnel count={tier === 'low' ? 350 : 700} />
-      <PostFX q={q} interior={world === 'atrium'} />
+      <PostFX q={q} interior={world !== 'exterior'} bloom={world === 'journey' ? PLACES[place].bloom : 1} />
       <PerformanceManager />
     </>
   )
